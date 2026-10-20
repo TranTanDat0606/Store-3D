@@ -49,7 +49,7 @@ export function ChatInput({ onSend, isLoading, inputRef }: ChatInputProps) {
           placeholder="Nhập câu hỏi về mô hình 3D..."
           aria-label="Nhập câu hỏi về mô hình 3D"
           rows={1}
-          className="min-h-[40px] max-h-[120px] flex-1 resize-none rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+          className="min-h-11 max-h-[120px] flex-1 resize-none rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
         />
         <Button
           type="submit"

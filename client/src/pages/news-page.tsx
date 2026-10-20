@@ -67,10 +67,16 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 const WORDS_PER_MINUTE = 200
 
-/** Read-time = client-derived presentation (200 từ/phút trên content đã bỏ HTML). */
+/**
+ * Read-time = client-derived presentation (200 từ/phút trên content đã bỏ HTML).
+ * Guard: content rỗng (hoặc chỉ còn HTML sau strip) → trả về 0, và cả 2 render
+ * site (hero + card) bỏ qua chip read-time — không hiển thị "1 phút đọc" giả
+ * cho bài trống.
+ */
 function estimateReadMinutes(content?: string): number {
   const text = (content ?? '').replace(/<[^>]*>/g, ' ')
   const words = text.split(/\s+/).filter(Boolean).length
+  if (words === 0) return 0
   return Math.max(1, Math.round(words / WORDS_PER_MINUTE))
 }
 
@@ -98,6 +104,10 @@ export default function NewsPage() {
   const category = searchParams.get('category') ?? ''
   const search = searchParams.get('search') ?? ''
 
+  // Chips lấy từ `GET /news/categories` (newsApi.categories()) per Plan 5 T1.
+  // DIVERGENCE (review note): label trên design ("Cẩm nang in 3D"…) KHÁC giá
+  // trị category server ('3d-printing', 'resin'…) → map qua CATEGORY_LABELS,
+  // thiếu label → hiển thị raw value (không bịa label mới).
   useEffect(() => {
     newsApi.categories().then(setCategories).catch(() => {})
   }, [])
@@ -209,12 +219,19 @@ export default function NewsPage() {
         </section>
 
         {/* 2. Category chips (news.html:208-236) — server categories +
-            "Tất cả" reset verbatim; per-chip counts OMIT (JSDoc đầu file). */}
+            "Tất cả" reset verbatim; per-chip counts OMIT (JSDoc đầu file).
+            A11y: chips = toggle filters → `role="group"` container +
+            `aria-pressed` (state trước đây chỉ visual). */}
         {categories.length > 0 && (
           <section className="mb-10">
-            <div className="scrollbar-none flex items-center gap-3 overflow-x-auto pb-2">
+            <div
+              role="group"
+              aria-label="Danh mục tin tức"
+              className="scrollbar-none flex items-center gap-3 overflow-x-auto pb-2"
+            >
               <button
                 onClick={() => updateParams({ category: null })}
+                aria-pressed={!category}
                 className={cn(
                   'flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-all active:scale-95',
                   !category
@@ -228,6 +245,7 @@ export default function NewsPage() {
                 <button
                   key={cat}
                   onClick={() => updateParams({ category: cat === category ? null : cat })}
+                  aria-pressed={category === cat}
                   className={cn(
                     'flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-medium transition-all active:scale-95',
                     category === cat
@@ -274,11 +292,16 @@ export default function NewsPage() {
               <div className="flex flex-col justify-between p-6 md:p-8 lg:col-span-5 lg:p-10">
                 <div>
                   <div className="text-muted-foreground mb-4 flex flex-wrap items-center gap-4 text-xs">
-                    <span className="text-foreground flex items-center gap-1 font-medium">
-                      <Clock className="text-primary size-4" />
-                      {estimateReadMinutes(lead.content)} phút đọc
-                    </span>
-                    <span className="bg-border size-1 rounded-full" />
+                    {/* Read-time guard: content rỗng → 0 → bỏ qua chip + separator. */}
+                    {estimateReadMinutes(lead.content) > 0 && (
+                      <>
+                        <span className="text-foreground flex items-center gap-1 font-medium">
+                          <Clock className="text-primary size-4" />
+                          {estimateReadMinutes(lead.content)} phút đọc
+                        </span>
+                        <span className="bg-border size-1 rounded-full" />
+                      </>
+                    )}
                     <span className="flex items-center gap-1">
                       <CalendarDays className="text-primary size-4" />
                       {formatDate(lead.publishedAt || lead.createdAt)}
@@ -367,8 +390,11 @@ export default function NewsPage() {
               </div>
               {meta && (
                 <div className="text-muted-foreground hidden text-xs sm:block">
+                  {/* Counter = số bài ĐÃ render trên trang hiện tại, GỒM hero
+                      lead (`news.length`) / tổng (`meta.total`) — `grid.length`
+                      bỏ hero → lệch -1 ("5 / 6" trong khi 6 bài hiển thị). */}
                   <span>
-                    Hiển thị {grid.length} / {meta.total} bài viết
+                    Hiển thị {news.length} / {meta.total} bài viết
                   </span>
                 </div>
               )}
@@ -398,11 +424,14 @@ export default function NewsPage() {
                         {CATEGORY_LABELS[item.category] ?? item.category}
                       </span>
                     </div>
-                    {/* Read-time "N phút đọc" = client-derived (JSDoc đầu file). */}
-                    <div className="bg-background/80 text-muted-foreground absolute right-3 bottom-3 flex items-center gap-1 rounded px-2 py-0.5 text-[11px] backdrop-blur">
-                      <Clock className="text-primary size-3" />
-                      {estimateReadMinutes(item.content)} phút đọc
-                    </div>
+                    {/* Read-time "N phút đọc" = client-derived (JSDoc đầu file).
+                        Guard: content rỗng → 0 → không render chip. */}
+                    {estimateReadMinutes(item.content) > 0 && (
+                      <div className="bg-background/80 text-muted-foreground absolute right-3 bottom-3 flex items-center gap-1 rounded px-2 py-0.5 text-[11px] backdrop-blur">
+                        <Clock className="text-primary size-3" />
+                        {estimateReadMinutes(item.content)} phút đọc
+                      </div>
+                    )}
                   </div>
                   <div className="flex flex-grow flex-col justify-between p-5">
                     <div>
