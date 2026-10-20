@@ -1,0 +1,13 @@
+== Final reload after empty-state re-capture + session restore (all 200, 0 non-2xx) ==
+200 GET /api/auth/me (x2)
+200 GET /api/wishlist
+200 GET /api/admin/stats/overview
+200 GET /api/admin/stats/orders-by-status
+200 GET /api/admin/stats/revenue?days=30
+200 GET /api/admin/stats/best-selling?limit=5
+200 GET /api/admin/stats/revenue-period?period=month
+200 GET /api/contact/admin/new-count
+200 GET /api/orders/admin?limit=5
+== stats set repeats once: React StrictMode double-mount ==
+== Console overall: only auth/me 401 x2 per cookie-swap (survey 6.12, expected); no other errors; 0 warnings ==
+== Empty capture probe (route 5000->5001): overview totalOrders=0 totalProducts=12 totalCustomers=1 (db store3d_t2) ==
