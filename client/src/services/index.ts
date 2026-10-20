@@ -227,7 +227,10 @@ export const contactApi = {
 }
 
 export const newsApi = {
-  list: (params: { page?: number; limit?: number; category?: string } = {}) =>
+  // Plan 5 T1: `search` added — server already supports it on the PUBLIC list
+  // (`newsQuerySchema` server/src/validators/news.ts:18, searchFields
+  // title+excerpt server/src/services/newsService.ts:26). Additive-only.
+  list: (params: { page?: number; limit?: number; category?: string; search?: string } = {}) =>
     apiClient.get<ApiResponse<News[]>>('/news', { params }).then((r) => ({
       data: r.data.data,
       pagination: r.data.pagination!,
