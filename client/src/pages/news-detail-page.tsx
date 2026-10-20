@@ -241,8 +241,12 @@ function TocMobile({ headings }: { headings: HeadingItem[] }) {
                 <li key={i}>
                   <button
                     onClick={() => {
-                      scrollToHeading(h.id)
+                      // Close FIRST, then measure on the next frame so the target
+                      // y is computed against the collapsed layout (panel removed
+                      // above the content) — otherwise the heading lands ~panelHeight
+                      // too high (Plan 5 T6b defect).
                       setOpen(false)
+                      requestAnimationFrame(() => scrollToHeading(h.id))
                     }}
                     className={cn(
                       'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors',
