@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { DollarSign, Package, ShoppingCart, Users, Clock, CheckCircle2, TrendingUp, Download, type LucideIcon } from 'lucide-react'
 import {
   Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -38,6 +39,7 @@ const PERIOD_LABELS: Record<RevenuePeriod, string> = {
 }
 
 export default function AdminDashboardPage() {
+  useDocumentTitle('Bảng điều khiển')
   const [stats, setStats] = useState<StatsOverview | null>(null)
   const [revenue, setRevenue] = useState<RevenuePoint[]>([])
   const [byStatus, setByStatus] = useState<OrdersByStatus[]>([])
@@ -249,8 +251,9 @@ export default function AdminDashboardPage() {
         </Card>
       </div>
 
+      {/* min-w-0: grid auto-minimum is min-content; without it the recent-orders rows (nowrap badge) stretch the grid past the viewport @375/390. */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="border-border bg-card/50">
+        <Card className="min-w-0 border-border bg-card/50">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle className="text-base text-foreground">Sản phẩm bán chạy</CardTitle>
             <TrendingUp className="size-5 text-primary" />
@@ -270,7 +273,7 @@ export default function AdminDashboardPage() {
                       </Link>
                       <p className="text-xs text-muted-foreground">{p.totalSold} đã bán</p>
                     </div>
-                    <span className="text-sm font-semibold text-foreground">{formatCurrency(p.revenue)}</span>
+                    <span className="shrink-0 text-sm font-semibold text-foreground">{formatCurrency(p.revenue)}</span>
                   </div>
                 ))}
               </div>
@@ -278,7 +281,7 @@ export default function AdminDashboardPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-border bg-card/50">
+        <Card className="min-w-0 border-border bg-card/50">
           <CardHeader>
             <CardTitle className="text-base text-foreground">Đơn hàng gần đây</CardTitle>
           </CardHeader>
@@ -295,7 +298,8 @@ export default function AdminDashboardPage() {
                       </p>
                       <p className="text-xs text-muted-foreground">{formatDateTime(order.createdAt)}</p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    {/* shrink-0: keep price+badge intact; the truncate side absorbs the squeeze */}
+                    <div className="flex shrink-0 items-center gap-2">
                       <span className="text-sm font-semibold text-foreground">{formatCurrency(order.total)}</span>
                       <OrderStatusBadge status={order.status} />
                     </div>

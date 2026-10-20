@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import {
   AlertTriangle,
   CheckCircle2,
@@ -122,6 +123,7 @@ function TableSkeleton({ rows = 6 }: TableSkeletonProps) {
 }
 
 export default function AdminProductsPage() {
+  useDocumentTitle('Quản lý sản phẩm')
   const navigate = useNavigate()
   const [products, setProducts] = useState<Product[]>([])
   const [meta, setMeta] = useState<PaginationMeta | null>(null)

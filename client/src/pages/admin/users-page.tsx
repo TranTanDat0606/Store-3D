@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Search, ShieldCheck, ShieldX, UserCheck, UserX } from 'lucide-react'
 import { userApi } from '@/services'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { getErrorMessage } from '@/services/apiClient'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,6 +14,7 @@ import { toast } from 'sonner'
 import type { PaginationMeta, User } from '@/types'
 
 export default function AdminUsersPage() {
+  useDocumentTitle('Quản lý khách hàng')
   const [users, setUsers] = useState<User[]>([])
   const [meta, setMeta] = useState<PaginationMeta | null>(null)
   const [adminCount, setAdminCount] = useState<number | undefined>(undefined)

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Search, ChevronDown } from 'lucide-react'
 import { orderApi } from '@/services'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { getErrorMessage } from '@/services/apiClient'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -33,6 +34,7 @@ const ALLOWED_NEXT: Record<OrderStatus, OrderStatus[]> = {
 }
 
 export default function AdminOrdersPage() {
+  useDocumentTitle('Quản lý đơn hàng')
   const [orders, setOrders] = useState<Order[]>([])
   const [meta, setMeta] = useState<PaginationMeta | null>(null)
   const [loading, setLoading] = useState(true)

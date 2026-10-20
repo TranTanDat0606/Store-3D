@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { couponApi } from '@/services'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { getErrorMessage } from '@/services/apiClient'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -53,6 +54,7 @@ const EMPTY: CouponForm = {
 }
 
 export default function AdminCouponsPage() {
+  useDocumentTitle('Mã giảm giá')
   const [coupons, setCoupons] = useState<Coupon[]>([])
   const [loading, setLoading] = useState(true)
   const [dialogOpen, setDialogOpen] = useState(false)

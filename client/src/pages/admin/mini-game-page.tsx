@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { Play, CheckCircle, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 
@@ -21,6 +22,7 @@ const GAMES = [
 ]
 
 export default function AdminMiniGamePage() {
+  useDocumentTitle('Mini Game')
   const [gameOpen, setGameOpen] = useState(false)
 
   return (

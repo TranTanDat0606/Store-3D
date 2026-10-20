@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronRight, Inbox, Layers, Package, Pencil, Plus, Search, SearchX, Trash2 } from 'lucide-react'
 import { categoryApi } from '@/services'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { getErrorMessage } from '@/services/apiClient'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -109,6 +110,7 @@ function TableSkeleton({ rows = 5 }: { rows?: number }) {
 }
 
 export default function AdminCategoriesPage() {
+  useDocumentTitle('Quản lý danh mục')
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')

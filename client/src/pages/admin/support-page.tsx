@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { Search, Filter, Eye, MessageSquare, Clock, CheckCircle2, XCircle, ChevronLeft, ChevronRight, Ban, Send, MailCheck, MailX, Wifi } from 'lucide-react'
 import { contactApi } from '@/services'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -47,6 +48,7 @@ function getDisabledStatuses(currentStatus: string): Set<string> {
 }
 
 export default function AdminSupportPage() {
+  useDocumentTitle('Yêu cầu hỗ trợ')
   const [contacts, setContacts] = useState<ContactRequest[]>([])
   const [meta, setMeta] = useState<PaginationMeta | null>(null)
   const [loading, setLoading] = useState(true)

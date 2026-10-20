@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Pencil, Plus, Trash2, Eye, EyeOff } from 'lucide-react'
 import { newsApi } from '@/services'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { getErrorMessage } from '@/services/apiClient'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -67,6 +68,7 @@ const CATEGORIES = [
 ]
 
 export default function AdminNewsPage() {
+  useDocumentTitle('Bài viết')
   const [newsList, setNewsList] = useState<News[]>([])
   const [loading, setLoading] = useState(true)
   const [dialogOpen, setDialogOpen] = useState(false)

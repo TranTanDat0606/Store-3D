@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { ArrowLeft, Save, Trash2 } from 'lucide-react'
 import { productApi, categoryApi, type ProductPayload } from '@/services'
 import { getErrorMessage } from '@/services/apiClient'
@@ -48,6 +49,9 @@ export default function AdminProductEditPage() {
   const [loading, setLoading] = useState(!isNew)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  // Title: product name once loaded (already fetched — cheap), static fallback on new/pending load.
+  useDocumentTitle(isNew ? 'Thêm sản phẩm mới' : (product?.name ?? 'Chỉnh sửa sản phẩm'))
 
   useEffect(() => {
     categoryApi.all().then(setCategories).catch(() => {})

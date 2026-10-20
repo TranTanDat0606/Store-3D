@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ExternalLink, ImageOff, Search, Star } from 'lucide-react'
 import { reviewApi } from '@/services'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
@@ -22,6 +23,7 @@ function StarRow({ rating }: { rating: number }) {
 }
 
 export default function AdminReviewsPage() {
+  useDocumentTitle('Quản lý đánh giá')
   const [reviews, setReviews] = useState<Review[]>([])
   const [meta, setMeta] = useState<PaginationMeta | null>(null)
   const [loading, setLoading] = useState(true)
