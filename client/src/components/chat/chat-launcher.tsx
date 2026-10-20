@@ -40,11 +40,23 @@ interface ChatLauncherProps {
   cartOpen?: boolean;
 }
 
+/**
+ * Chat launcher FAB — app-owned (the `ai-chat.html` screen shows the panel
+ * already open and has NO launcher, survey §1.4). Position/size preserved from
+ * legacy (bottom-right 56px ≥44px AC8; shifts to bottom-left when the cart
+ * drawer is open — legacy cart-overlap mitigation kept).
+ * A11y (decision #9): `aria-expanded` + `aria-controls` → panel id
+ * "ai-assistant-card"; the panel restores focus here on minimize/close.
+ * While the panel (z-50, opaque) is open it covers this FAB — matching the
+ * screen, where no launcher is visible in the open state.
+ */
 export function ChatLauncher({ isOpen, onToggle, cartOpen }: ChatLauncherProps) {
   return (
     <Button
       onClick={onToggle}
       aria-label={isOpen ? 'Đóng chat' : 'Mở chat'}
+      aria-expanded={isOpen}
+      aria-controls="ai-assistant-card"
       className={
         "group fixed z-40 size-14 rounded-full shadow-lg shadow-primary/30 transition-all duration-300 hover:scale-105 " +
         (cartOpen

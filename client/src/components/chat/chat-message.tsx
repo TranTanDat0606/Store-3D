@@ -1,9 +1,27 @@
 import { useMemo } from 'react';
-import { Bot, User, ExternalLink, Package } from 'lucide-react';
+import { Bot, ExternalLink, Package } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { UIMessage } from 'ai';
 import { resolveImageUrl } from '@/lib';
 
+/**
+ * Single chat message — rebuilt to `ai-chat.html:449-514` bubbles (Plan 5 T4).
+ *
+ * PRESERVED (Review Focus #6): `PRODUCT_LINE_RE` + `parseProductLines` +
+ * streaming text rendering are byte-equivalent to the legacy component — the
+ * mock's product lines (aiChatService.ts:121-131 `formatProductLine`) still
+ * render as in-thread product cards (thumb/name/price/sold → /san-pham link).
+ *
+ * Screen deltas (honest):
+ * - User bubble: screen shows a right-aligned bubble with NO avatar (l.462-472)
+ *   → legacy user avatar removed (pure decoration).
+ * - "SẴN HÀNG" chip on product card: server-backed (mock only emits products
+ *   with `stock > 0`, aiChatService.ts:147/215/242/321) — not a fabricated claim.
+ * - Rating "5.0 (128)" (l.496-499): chat product lines carry NO rating data →
+ *   omitted (AC6 zero-fabricated-stats).
+ * - Per-message timestamps (l.458/467/483): `UIMessage` has no timestamp field
+ *   → omitted (never faked).
+ */
 interface ChatMessageProps {
   message: UIMessage;
 }
@@ -56,29 +74,41 @@ function renderMarkdownText(text: string) {
             <Link
               key={pi}
               to={p.slug}
-              className="flex items-center gap-3 rounded-xl border border-accent/20 bg-accent/5 px-3 py-2 text-left transition-colors hover:border-accent/40 hover:bg-accent/10"
+              className="flex items-center gap-3 rounded-xl border border-border bg-background p-2.5 text-left shadow-sm transition-colors hover:border-primary/60"
             >
-              <div className="bg-muted relative size-12 shrink-0 overflow-hidden rounded-lg border border-foreground/10">
+              <div className="relative size-16 shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
                 {p.image ? (
                   <img
                     src={resolveImageUrl(p.image)}
                     alt={p.name}
                     loading="lazy"
                     decoding="async"
-                    className="size-full object-contain"
+                    className="size-full object-cover"
                   />
                 ) : (
-                  <Package className="size-5 text-muted-foreground m-auto mt-3.5" />
+                  <Package className="size-5 text-muted-foreground m-auto mt-5" />
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-accent">{p.name}</p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">{p.price}</p>
-                {p.salesCount > 0 && (
-                  <p className="mt-0.5 text-[10px] text-muted-foreground/70">Đã bán {p.salesCount}</p>
-                )}
+                <div className="mb-0.5 flex items-center gap-1.5">
+                  {/* "Sẵn hàng" is server-backed: mock queries filter stock > 0
+                      (aiChatService.ts:147/215/242/321) — not a fabricated claim. */}
+                  <span className="rounded border border-success/30 bg-success/10 px-1.5 py-0.5 text-[10px] font-semibold text-success">
+                    Sẵn hàng
+                  </span>
+                  {p.salesCount > 0 && (
+                    <span className="text-[10px] text-muted-foreground">Đã bán {p.salesCount}</span>
+                  )}
+                </div>
+                <p className="mb-0.5 truncate text-xs font-semibold text-foreground" title={p.name}>
+                  {p.name}
+                </p>
+                <span className="text-xs font-bold text-primary">{p.price}</span>
               </div>
-              <ExternalLink className="size-3.5 shrink-0 text-accent/60" />
+              <span className="flex shrink-0 items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[10px] font-semibold text-primary-foreground">
+                Xem chi tiết
+                <ExternalLink className="size-3" aria-hidden="true" />
+              </span>
             </Link>
           ))}
         </div>
@@ -108,14 +138,18 @@ export function ChatMessage({ message }: ChatMessageProps) {
   }, [message, isUser]);
 
   return (
-    <div className={`flex gap-3 ${isUser ? 'flex-row-reverse' : ''}`}>
+    <div className={`flex items-start gap-2.5 ${isUser ? 'justify-end' : ''}`}>
+      {!isUser && (
+        <div className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary">
+          <Bot className="size-4" aria-hidden="true" />
+        </div>
+      )}
       <div
-        className={`flex size-8 shrink-0 items-center justify-center rounded-full ${ isUser ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground' }`}
-      >
-        {isUser ? <User className="size-4" /> : <Bot className="size-4" />}
-      </div>
-      <div
-        className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${ isUser ? 'bg-primary text-primary-foreground rounded-tr-sm' : 'bg-muted rounded-tl-sm' }`}
+        className={
+          isUser
+            ? 'max-w-[82%] rounded-2xl rounded-tr-sm border border-primary/30 bg-muted p-3 text-foreground shadow-md'
+            : 'max-w-[88%] rounded-2xl rounded-tl-sm border border-border bg-card p-3 text-foreground shadow-sm'
+        }
       >
         {content}
       </div>
