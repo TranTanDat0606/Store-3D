@@ -7,6 +7,9 @@ interface EmptyStateProps {
   icon?: React.ReactNode
   action?: React.ReactNode
   className?: string
+  /** Heading level of the title. Default 'h3' preserves existing call sites;
+   *  pass 'h2' when the state sits directly under a page-level h1. */
+  headingLevel?: 'h2' | 'h3'
 }
 
 export function EmptyState({
@@ -15,6 +18,7 @@ export function EmptyState({
   icon,
   action,
   className,
+  headingLevel: HeadingTag = 'h3',
 }: EmptyStateProps) {
   return (
     <div
@@ -24,10 +28,10 @@ export function EmptyState({
       )}
     >
       <div className="bg-muted text-muted-foreground flex size-14 items-center justify-center rounded-full">
-        {icon ?? <Box className="size-7" />}
+        {icon ?? <Box className="size-7" aria-hidden="true" focusable="false" />}
       </div>
       <div className="space-y-1">
-        <h3 className="font-medium">{title}</h3>
+        <HeadingTag className="font-medium">{title}</HeadingTag>
         <p className="text-muted-foreground mx-auto max-w-sm text-sm">{description}</p>
       </div>
       {action && <div className="mt-1">{action}</div>}

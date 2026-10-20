@@ -225,7 +225,7 @@ export default function ContactPage() {
               <div className="bg-muted text-primary mb-4 flex size-12 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-110">
                 <card.icon className="size-6" aria-hidden="true" />
               </div>
-              <h3 className="mb-2 text-lg font-bold">{card.title}</h3>
+              <h2 className="mb-2 text-lg font-bold">{card.title}</h2>
               <p className={cn('mb-3 break-words', card.valueClassName)}>{card.value}</p>
               {card.note && (
                 <p className="text-primary flex items-center gap-1.5 text-xs font-medium">
@@ -391,7 +391,7 @@ export default function ContactPage() {
                     </span>
                   ) : (
                     <>
-                      <Send className="size-4" />
+                      <Send className="size-4" aria-hidden="true" focusable="false" />
                       Gửi liên hệ ngay
                     </>
                   )}
@@ -517,7 +517,7 @@ export default function ContactPage() {
             <div key={item.question} className="border-border/60 bg-card space-y-2.5 rounded-xl border p-5">
               <div className="text-primary flex items-center gap-2 text-sm font-bold">
                 <item.icon className="size-4 shrink-0" aria-hidden="true" />
-                <h4>{item.question}</h4>
+                <h3>{item.question}</h3>
               </div>
               <p className="text-muted-foreground text-xs leading-relaxed">{item.answer}</p>
             </div>

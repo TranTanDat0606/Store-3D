@@ -235,7 +235,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
             <div className="flex select-none items-center justify-between gap-2 border-b border-border bg-card px-4 py-3">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="relative flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-muted text-primary shadow-inner">
-                  <Bot className="size-5" />
+                  <Bot className="size-5" aria-hidden="true" focusable="false" />
                   <span
                     aria-hidden="true"
                     className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-card bg-success shadow-sm"
@@ -266,7 +266,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
                     title="Cuộc trò chuyện mới"
                     className="-mr-1 flex size-11 rounded-lg text-muted-foreground hover:bg-muted hover:text-primary"
                   >
-                    <Plus className="size-4" />
+                    <Plus className="size-4" aria-hidden="true" focusable="false" />
                   </Button>
                 )}
                 {/* AC8: ≥44px hit target (screen shows 28px boxes; touch-target rule wins) */}
@@ -277,7 +277,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
                   title="Thu nhỏ"
                   className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
                 >
-                  <Minus className="size-4" />
+                  <Minus className="size-4" aria-hidden="true" focusable="false" />
                 </button>
                 <button
                   type="button"
@@ -286,7 +286,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
                   title="Đóng cửa sổ"
                   className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
                 >
-                  <X className="size-4" />
+                  <X className="size-4" aria-hidden="true" focusable="false" />
                 </button>
               </div>
             </div>
@@ -313,7 +313,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
               {messages.length === 0 && (
                 <div className="flex items-start gap-2.5">
                   <div className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 text-primary">
-                    <Bot className="size-4" />
+                    <Bot className="size-4" aria-hidden="true" focusable="false" />
                   </div>
                   <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-border bg-card p-3 text-foreground shadow-sm">
                     <p className="leading-relaxed">
@@ -349,7 +349,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
                       type="button"
                       onClick={() => handleSend(opt.query)}
                       disabled={isStreaming}
-                      className="cursor-pointer rounded-full border border-primary/30 bg-muted px-3 py-1 text-[11px] text-primary transition-all hover:bg-primary hover:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                      className="min-h-11 cursor-pointer rounded-full border border-primary/30 bg-muted px-3 py-1 text-[11px] text-primary transition-all hover:bg-primary hover:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {opt.label}
                     </button>
@@ -361,7 +361,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
                       navigate('/lien-he');
                     }}
                     disabled={isStreaming}
-                    className="cursor-pointer rounded-full border border-primary/30 bg-muted px-3 py-1 text-[11px] text-primary transition-all hover:bg-primary hover:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                    className="min-h-11 cursor-pointer rounded-full border border-primary/30 bg-muted px-3 py-1 text-[11px] text-primary transition-all hover:bg-primary hover:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Hỗ trợ / Liên hệ
                   </button>

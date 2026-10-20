@@ -66,7 +66,7 @@ function parseProductLines(text: string): { before: string; products: { name: st
 function renderMarkdownText(text: string) {
   const segments = parseProductLines(text);
   return segments.map((seg, si) => (
-    <span key={si} className="whitespace-pre-wrap">
+    <div key={si} className="whitespace-pre-wrap">
       {seg.before}
       {seg.products.length > 0 && (
         <div className="my-2 space-y-2">
@@ -86,7 +86,7 @@ function renderMarkdownText(text: string) {
                     className="size-full object-cover"
                   />
                 ) : (
-                  <Package className="size-5 text-muted-foreground m-auto mt-5" />
+                  <Package className="size-5 text-muted-foreground m-auto mt-5" aria-hidden="true" focusable="false" />
                 )}
               </div>
               <div className="min-w-0 flex-1">
@@ -113,7 +113,7 @@ function renderMarkdownText(text: string) {
           ))}
         </div>
       )}
-    </span>
+    </div>
   ));
 }
 
@@ -133,7 +133,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
     return message.parts
       .filter((part) => part.type === 'text')
       .map((part, i) => (
-        <span key={i}>{renderMarkdownText(part.text)}</span>
+        <div key={i}>{renderMarkdownText(part.text)}</div>
       ));
   }, [message, isUser]);
 

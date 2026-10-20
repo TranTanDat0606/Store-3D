@@ -122,7 +122,10 @@ function ReadingProgress() {
     return () => window.removeEventListener('scroll', handler)
   }, [])
   return (
-    <div className="pointer-events-none fixed top-0 left-0 z-50 h-1 w-full overflow-hidden bg-border">
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed top-0 left-0 z-50 h-1 w-full overflow-hidden bg-border"
+    >
       <div
         className="h-full bg-primary transition-[width] duration-150 ease-out"
         style={{ width: `${progress}%` }}
@@ -158,9 +161,9 @@ function TocDesktop({ headings }: { headings: HeadingItem[] }) {
   if (!headings.length) return null
 
   return (
-    <nav className="border-border/60 bg-card rounded-2xl border p-6 shadow-sm">
+    <nav aria-label="Mục lục bài viết" className="border-border/60 bg-card rounded-2xl border p-6 shadow-sm">
       <div className="border-border/60 mb-4 flex items-center gap-2 border-b pb-3">
-        <List className="text-primary size-4" />
+        <List className="text-primary size-4" aria-hidden="true" focusable="false" />
         <h3 className="text-foreground text-xs font-bold tracking-[0.14em] uppercase">
           Mục lục bài viết
         </h3>
@@ -224,16 +227,18 @@ function TocMobile({ headings }: { headings: HeadingItem[] }) {
     <div className="mb-6 lg:hidden">
       <button
         onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls="toc-mobile-panel"
         className="border-border/60 bg-card flex w-full items-center justify-between rounded-xl border px-4 py-3 text-sm font-medium shadow-sm"
       >
         <span className="flex items-center gap-2">
-          <List className="text-primary size-4" />
+          <List className="text-primary size-4" aria-hidden="true" focusable="false" />
           Mục lục bài viết
         </span>
-        <ChevronDown className={cn('size-4 transition-transform', open && 'rotate-180')} />
+        <ChevronDown className={cn('size-4 transition-transform', open && 'rotate-180')} aria-hidden="true" focusable="false" />
       </button>
       {open && (
-        <div className="border-border/60 bg-card mt-2 rounded-xl border p-3 shadow-sm">
+        <div id="toc-mobile-panel" className="border-border/60 bg-card mt-2 rounded-xl border p-3 shadow-sm">
           <ul className="space-y-0.5">
             {headings.map((h, i) => {
               const active = activeId === h.id
@@ -412,13 +417,13 @@ export default function NewsDetailPage() {
             </div>
             <div className="flex flex-wrap items-center gap-4 sm:gap-6">
               <div className="text-muted-foreground flex items-center gap-1.5 text-xs sm:text-sm">
-                <CalendarDays className="size-4" />
+                <CalendarDays className="size-4" aria-hidden="true" focusable="false" />
                 <span>{formatDate(published)}</span>
               </div>
               {/* Read-time = client-derived (200 từ/phút, JSDoc đầu file) — thay cho
                   "5 phút đọc" bị BỎ ở T3 (nay computable từ content thật, cùng formula T1). */}
               <div className="text-muted-foreground flex items-center gap-1.5 text-xs sm:text-sm">
-                <Clock className="size-4" />
+                <Clock className="size-4" aria-hidden="true" focusable="false" />
                 <span>{estimateReadMinutes(news.content)} phút đọc</span>
               </div>
               {/* View count "1.2k lượt xem" OMIT — không có view-count field. */}
@@ -428,19 +433,21 @@ export default function NewsDetailPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   title="Chia sẻ Facebook"
+                  aria-label="Chia sẻ Facebook"
                   className="bg-muted hover:bg-muted/70 text-muted-foreground hover:text-primary flex size-11 items-center justify-center rounded-lg transition-all active:scale-95"
                 >
-                  <Share2 className="size-4" />
+                  <Share2 className="size-4" aria-hidden="true" focusable="false" />
                 </a>
                 <button
                   title="Sao chép liên kết"
+                  aria-label="Sao chép liên kết"
                   onClick={() => {
                     navigator.clipboard?.writeText(window.location.href)
                     toast.success('Đã sao chép liên kết bài viết!')
                   }}
                   className="bg-muted hover:bg-muted/70 text-muted-foreground hover:text-primary flex size-11 items-center justify-center rounded-lg transition-all active:scale-95"
                 >
-                  <Link2 className="size-4" />
+                  <Link2 className="size-4" aria-hidden="true" focusable="false" />
                 </button>
                 {/* "Lưu bài" (bookmark) button OMIT — không có bookmark persistence
                     endpoint cho bài viết (JSDoc đầu file). */}
@@ -465,8 +472,7 @@ export default function NewsDetailPage() {
                   alt={news.title}
                   loading="lazy"
                   decoding="async"
-                  className="w-full object-cover"
-                  style={{ maxHeight: 480 }}
+                  className="w-full object-cover max-h-[480px]"
                 />
               </div>
             )}
@@ -525,7 +531,7 @@ export default function NewsDetailPage() {
                 <div className="border-border/60 bg-muted/40 relative overflow-hidden space-y-4 rounded-2xl border p-6">
                   <div className="flex items-center gap-3">
                     <div className="bg-card border-primary/40 flex size-10 shrink-0 items-center justify-center rounded-xl border">
-                      <Wrench className="text-primary size-5" />
+                      <Wrench className="text-primary size-5" aria-hidden="true" focusable="false" />
                     </div>
                     <div>
                       <h4 className="text-foreground text-sm font-bold">Tư vấn bảo dưỡng mô hình</h4>
@@ -560,7 +566,7 @@ export default function NewsDetailPage() {
                       href={`tel:${hotline.replace(/\s/g, '')}`}
                       className="border-primary/40 text-primary hover:bg-muted flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-bold transition-all active:scale-95"
                     >
-                      <Phone className="size-4" />
+                      <Phone className="size-4" aria-hidden="true" focusable="false" />
                       Gọi ngay {hotline}
                     </a>
                   )}
@@ -591,7 +597,7 @@ export default function NewsDetailPage() {
                 className="text-primary hover:text-primary/80 hidden items-center gap-1 text-sm font-semibold sm:inline-flex"
               >
                 Xem tất cả cẩm nang
-                <ArrowRight className="size-4" />
+                <ArrowRight className="size-4" aria-hidden="true" focusable="false" />
               </Link>
             </div>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -611,7 +617,7 @@ export default function NewsDetailPage() {
                       />
                     ) : (
                       <div className="flex size-full items-center justify-center">
-                        <Newspaper className="text-muted-foreground size-8" />
+                        <Newspaper className="text-muted-foreground size-8" aria-hidden="true" focusable="false" />
                       </div>
                     )}
                     <span className="border-border/60 bg-background/85 text-primary absolute top-3 left-3 rounded-md border px-2.5 py-0.5 text-[11px] font-bold uppercase backdrop-blur">
@@ -639,7 +645,7 @@ export default function NewsDetailPage() {
                       className="text-primary inline-flex items-center gap-1.5 pt-4 text-xs font-bold hover:underline"
                     >
                       Đọc tiếp
-                      <ArrowRight className="size-3.5" />
+                      <ArrowRight className="size-3.5" aria-hidden="true" focusable="false" />
                     </Link>
                   </div>
                 </article>
@@ -657,7 +663,7 @@ export default function NewsDetailPage() {
             <div className="bg-primary/10 pointer-events-none absolute -right-20 -bottom-20 h-96 w-96 rounded-full blur-3xl" />
             <div className="relative z-10 max-w-3xl space-y-4">
               <div className="border-border/60 bg-muted text-primary inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold">
-                <Wrench className="size-4" />
+                <Wrench className="size-4" aria-hidden="true" focusable="false" />
                 Dịch vụ chế tác theo yêu cầu
               </div>
               <h2 className="text-2xl leading-tight font-extrabold md:text-4xl">
@@ -674,7 +680,7 @@ export default function NewsDetailPage() {
                   asChild
                 >
                   <Link to="/lien-he">
-                    <Upload className="size-4" />
+                    <Upload className="size-4" aria-hidden="true" focusable="false" />
                     Gửi file in theo yêu cầu
                   </Link>
                 </Button>
@@ -686,7 +692,7 @@ export default function NewsDetailPage() {
                     asChild
                   >
                     <a href={`tel:${hotline.replace(/\s/g, '')}`}>
-                      <Phone className="size-4 text-primary" />
+                      <Phone className="size-4 text-primary" aria-hidden="true" focusable="false" />
                       Tư vấn qua Hotline: {hotline}
                     </a>
                   </Button>
@@ -694,18 +700,18 @@ export default function NewsDetailPage() {
               </div>
               <div className="text-muted-foreground flex flex-wrap items-center gap-6 pt-4 text-xs">
                 <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="text-primary size-4" />
+                  <ShieldCheck className="text-primary size-4" aria-hidden="true" focusable="false" />
                   Bảo mật file thiết kế
                 </span>
                 {supportHours && (
                   <span className="flex items-center gap-1.5">
-                    <Clock className="text-primary size-4" />
+                    <Clock className="text-primary size-4" aria-hidden="true" focusable="false" />
                     Hỗ trợ khách hàng: {supportHours}
                   </span>
                 )}
                 {hotline && (
                   <span className="flex items-center gap-1.5">
-                    <Phone className="text-primary size-4" />
+                    <Phone className="text-primary size-4" aria-hidden="true" focusable="false" />
                     Hotline: {hotline}
                   </span>
                 )}

@@ -205,7 +205,7 @@ export default function NewsPage() {
             {/* Quick search — WIRE tới server `search` param (PRESERVED fetch,
                 param additive). Sort toggle "Sắp xếp mới nhất" OMIT (JSDoc đầu file). */}
             <div className="relative w-full shrink-0 sm:w-72">
-              <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+              <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden="true" focusable="false" />
               <Input
                 type="search"
                 value={searchInput}
@@ -274,7 +274,7 @@ export default function NewsPage() {
                   />
                 ) : (
                   <div className="flex size-full items-center justify-center">
-                    <Newspaper className="text-muted-foreground size-12" />
+                    <Newspaper className="text-muted-foreground size-12" aria-hidden="true" focusable="false" />
                   </div>
                 )}
                 <div className="from-card via-card/40 to-transparent absolute inset-0 bg-gradient-to-t lg:hidden" />
@@ -284,7 +284,7 @@ export default function NewsPage() {
                     biểu" OMIT (JSDoc đầu file). */}
                 <div className="absolute top-4 left-4 flex items-center gap-2">
                   <span className="bg-primary text-primary-foreground flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold tracking-wider uppercase shadow-lg">
-                    <Star className="size-3.5 fill-current" />
+                    <Star className="size-3.5 fill-current" aria-hidden="true" focusable="false" />
                     Tâm điểm tháng {new Date(lead.publishedAt ?? lead.createdAt).getMonth() + 1}
                   </span>
                 </div>
@@ -296,14 +296,14 @@ export default function NewsPage() {
                     {estimateReadMinutes(lead.content) > 0 && (
                       <>
                         <span className="text-foreground flex items-center gap-1 font-medium">
-                          <Clock className="text-primary size-4" />
+                          <Clock className="text-primary size-4" aria-hidden="true" focusable="false" />
                           {estimateReadMinutes(lead.content)} phút đọc
                         </span>
                         <span className="bg-border size-1 rounded-full" />
                       </>
                     )}
                     <span className="flex items-center gap-1">
-                      <CalendarDays className="text-primary size-4" />
+                      <CalendarDays className="text-primary size-4" aria-hidden="true" focusable="false" />
                       {formatDate(lead.publishedAt || lead.createdAt)}
                     </span>
                   </div>
@@ -333,7 +333,7 @@ export default function NewsPage() {
                     className="group/cta text-primary inline-flex items-center gap-2 text-sm font-bold"
                   >
                     <span>Khám phá ngay</span>
-                    <ArrowRight className="group-hover/cta:translate-x-1 size-4 transition-transform duration-200" />
+                    <ArrowRight className="group-hover/cta:translate-x-1 size-4 transition-transform duration-200" aria-hidden="true" focusable="false" />
                   </Link>
                 </div>
               </div>
@@ -357,8 +357,7 @@ export default function NewsPage() {
               {Array.from({ length: 6 }).map((_, i) => (
                 <div
                   key={i}
-                  className="bg-muted h-80 animate-pulse rounded-2xl"
-                  style={{ minHeight: 320 }}
+                  className="bg-muted h-80 min-h-80 animate-pulse rounded-2xl"
                 />
               ))}
             </div>
@@ -369,13 +368,14 @@ export default function NewsPage() {
             news.html không có empty pattern riêng → giữ EmptyState hiện có. */}
         {!loading && news.length === 0 && (
           <EmptyState
+            headingLevel="h2"
             title={search ? 'Không tìm thấy bài viết' : 'Chưa có bài viết'}
             description={
               search
                 ? `Không có bài viết nào khớp với “${search}”. Thử từ khóa khác hoặc xem tất cả bài viết.`
                 : 'Hiện tại chưa có bài viết nào. Hãy quay lại sau.'
             }
-            icon={<Newspaper className="size-7" />}
+            icon={<Newspaper className="size-7" aria-hidden="true" focusable="false" />}
           />
         )}
 
@@ -416,7 +416,7 @@ export default function NewsPage() {
                       />
                     ) : (
                       <div className="flex size-full items-center justify-center">
-                        <Newspaper className="text-muted-foreground size-12" />
+                        <Newspaper className="text-muted-foreground size-12" aria-hidden="true" focusable="false" />
                       </div>
                     )}
                     <div className="absolute top-3 left-3">
@@ -428,7 +428,7 @@ export default function NewsPage() {
                         Guard: content rỗng → 0 → không render chip. */}
                     {estimateReadMinutes(item.content) > 0 && (
                       <div className="bg-background/80 text-muted-foreground absolute right-3 bottom-3 flex items-center gap-1 rounded px-2 py-0.5 text-[11px] backdrop-blur">
-                        <Clock className="text-primary size-3" />
+                        <Clock className="text-primary size-3" aria-hidden="true" focusable="false" />
                         {estimateReadMinutes(item.content)} phút đọc
                       </div>
                     )}
@@ -446,7 +446,7 @@ export default function NewsPage() {
                     </div>
                     <div className="border-border/40 mt-6 flex items-center justify-between gap-2 border-t pt-4 text-xs">
                       <div className="text-muted-foreground flex min-w-0 items-center gap-2">
-                        <User className="text-muted-foreground/70 size-4 shrink-0" />
+                        <User className="text-muted-foreground/70 size-4 shrink-0" aria-hidden="true" focusable="false" />
                         <span className="truncate">{item.author}</span>
                       </div>
                       <Link
@@ -454,7 +454,7 @@ export default function NewsPage() {
                         className="group/cta text-primary flex shrink-0 items-center gap-1 font-semibold"
                       >
                         <span>Đọc tiếp</span>
-                        <ArrowRight className="group-hover/cta:translate-x-1 size-4 transition-transform" />
+                        <ArrowRight className="group-hover/cta:translate-x-1 size-4 transition-transform" aria-hidden="true" focusable="false" />
                       </Link>
                     </div>
                   </div>
@@ -477,7 +477,7 @@ export default function NewsPage() {
             <div className="bg-accent/5 pointer-events-none absolute -bottom-20 -left-20 h-80 w-80 rounded-full blur-3xl" />
             <div className="relative z-10 mx-auto max-w-2xl text-center">
               <div className="border-primary/40 bg-muted text-primary mx-auto mb-4 flex size-12 items-center justify-center rounded-xl border">
-                <Box className="size-6" />
+                <Box className="size-6" aria-hidden="true" focusable="false" />
               </div>
               <h2 className="text-2xl font-extrabold md:text-3xl">
                 Sẵn sàng tạo mô hình của riêng bạn?
@@ -492,7 +492,7 @@ export default function NewsPage() {
                   asChild
                 >
                   <Link to="/lien-he">
-                    <MessageCircle className="size-4" />
+                    <MessageCircle className="size-4" aria-hidden="true" focusable="false" />
                     Liên hệ ngay
                   </Link>
                 </Button>
