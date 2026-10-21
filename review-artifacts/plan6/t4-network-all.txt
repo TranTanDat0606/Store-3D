@@ -1,0 +1,117 @@
+1. [GET] http://localhost:5173/admin/san-pham/new => [200] OK
+2. [GET] http://localhost:5173/@vite/client => [200] OK
+3. [GET] https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap => [200] 
+4. [GET] http://localhost:5173/src/main.tsx?t=1792540899939 => [200] OK
+5. [GET] http://localhost:5173/@react-refresh => [200] OK
+6. [GET] http://localhost:5173/node_modules/.vite/deps/react.js?v=1044939e => [200] OK
+7. [GET] http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=1044939e => [200] OK
+8. [GET] http://localhost:5173/node_modules/.vite/deps/react-router-dom.js?v=1044939e => [200] OK
+9. [GET] http://localhost:5173/node_modules/.vite/deps/sonner.js?v=1044939e => [200] OK
+10. [GET] http://localhost:5173/node_modules/.vite/deps/framer-motion.js?v=1044939e => [200] OK
+11. [GET] http://localhost:5173/src/index.css?t=1792540899939 => [200] OK
+12. [GET] http://localhost:5173/src/App.tsx?t=1792540899939 => [200] OK
+13. [GET] http://localhost:5173/src/contexts/ThemeContext.tsx => [200] OK
+14. [GET] http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=1044939e => [200] OK
+15. [GET] http://localhost:5173/node_modules/.vite/deps/rolldown-runtime-DC62tzP2.js?v=1044939e => [200] OK
+16. [GET] http://localhost:5173/node_modules/.vite/deps/react-dom.js?v=1044939e => [200] OK
+17. [GET] http://localhost:5173/node_modules/.vite/deps/react_jsx-runtime.js?v=1044939e => [200] OK
+18. [GET] http://localhost:5173/node_modules/vite/dist/client/env.mjs => [200] OK
+19. [GET] https://fonts.gstatic.com/s/bevietnampro/v12/QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2 => [200] 
+20. [GET] https://fonts.gstatic.com/s/bevietnampro/v12/QdVPSTAyLFyeg_IDWvOJmVES_Hw5BXoKZA.woff2 => [200] 
+21. [GET] https://fonts.gstatic.com/s/bevietnampro/v12/QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2 => [200] 
+22. [GET] https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HTEJm86Rb0bcw.woff2 => [200] 
+23. [GET] https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HTEJm87Rb0bcw.woff2 => [200] 
+24. [GET] https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2 => [200] 
+25. [GET] https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2 => [200] 
+26. [GET] https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HToIW87Rb0bcw.woff2 => [200] 
+27. [GET] https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2 => [200] 
+28. [GET] https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2 => [200] 
+29. [GET] https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HSMIG87Rb0bcw.woff2 => [200] 
+30. [GET] https://fonts.gstatic.com/s/bevietnampro/v12/QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2 => [200] 
+31. [GET] https://fonts.gstatic.com/s/orbitron/v35/yMJRMIlzdpvBhQQL_Qq7dy0.woff2 => [200] 
+32. [GET] http://localhost:5173/src/contexts/AuthContext.tsx => [200] OK
+33. [GET] http://localhost:5173/src/contexts/CartContext.tsx => [200] OK
+34. [GET] http://localhost:5173/src/contexts/WishlistContext.tsx?t=1792510908299 => [200] OK
+35. [GET] http://localhost:5173/src/layouts/main-layout.tsx?t=1792529478998 => [200] OK
+36. [GET] http://localhost:5173/src/layouts/account-layout.tsx?t=1792510908299 => [200] OK
+37. [GET] http://localhost:5173/src/layouts/admin-layout.tsx?t=1792510908299 => [200] OK
+38. [GET] http://localhost:5173/src/routes/guards.tsx => [200] OK
+39. [GET] http://localhost:5173/src/routes/chunk-error-boundary.tsx => [200] OK
+40. [GET] http://localhost:5173/src/services/authApi.ts => [200] OK
+41. [GET] http://localhost:5173/src/services/index.ts?t=1792510908299 => [200] OK
+42. [GET] http://localhost:5173/src/components/layout/navbar.tsx?t=1792510908299 => [200] OK
+43. [GET] http://localhost:5173/src/components/layout/footer.tsx => [200] OK
+44. [GET] http://localhost:5173/src/components/ui/skeleton.tsx => [200] OK
+45. [GET] http://localhost:5173/src/components/ui/button.tsx => [200] OK
+46. [GET] http://localhost:5173/node_modules/.vite/deps/lucide-react.js?v=1044939e => [200] OK
+47. [GET] http://localhost:5173/src/hooks/usePublicSettings.ts => [200] OK
+48. [GET] http://localhost:5173/src/lib/index.ts => [200] OK
+49. [GET] http://localhost:5173/src/components/brand/logo.tsx => [200] OK
+50. [GET] http://localhost:5173/src/lib/utils.ts => [200] OK
+51. [GET] http://localhost:5173/src/services/apiClient.ts => [200] OK
+52. [GET] http://localhost:5173/src/services/productApi.ts => [200] OK
+53. [GET] http://localhost:5173/src/services/rewardApi.ts => [200] OK
+54. [GET] http://localhost:5173/src/services/addressApi.ts => [200] OK
+55. [GET] http://localhost:5173/node_modules/.vite/deps/@radix-ui_react-slot.js?v=1044939e => [200] OK
+56. [GET] http://localhost:5173/node_modules/.vite/deps/class-variance-authority.js?v=1044939e => [200] OK
+57. [GET] http://localhost:5173/src/services/settings.ts => [200] OK
+58. [GET] http://localhost:5173/src/components/ui/input.tsx => [200] OK
+59. [GET] http://localhost:5173/src/components/ui/dropdown-menu.tsx => [200] OK
+60. [GET] http://localhost:5173/src/hooks/useDebounce.ts => [200] OK
+61. [GET] http://localhost:5173/node_modules/.vite/deps/dist-EKb03w6L.js?v=1044939e => [200] OK
+62. [GET] http://localhost:5173/node_modules/.vite/deps/clsx.js?v=1044939e => [200] OK
+63. [GET] http://localhost:5173/src/lib/format.ts => [200] OK
+64. [GET] http://localhost:5173/node_modules/.vite/deps/tailwind-merge.js?v=1044939e => [200] OK
+65. [GET] http://localhost:5173/node_modules/.vite/deps/axios.js?v=1044939e => [200] OK
+66. [GET] http://localhost:5173/src/lib/apiError.ts => [200] OK
+67. [GET] http://localhost:5173/node_modules/.vite/deps/@radix-ui_react-dropdown-menu.js?v=1044939e => [200] OK
+68. [GET] http://localhost:5173/node_modules/.vite/deps/dist-CK2zCE0S.js?v=1044939e => [200] OK
+69. [GET] http://localhost:5173/node_modules/.vite/deps/dist-BuKW4ojl.js?v=1044939e => [200] OK
+70. [GET] http://localhost:5173/node_modules/.vite/deps/es2015-Cv1o8zxk.js?v=1044939e => [200] OK
+71. [GET] http://localhost:5173/node_modules/.vite/deps/dist-DWhXw1Bo.js?v=1044939e => [200] OK
+72. [GET] http://localhost:5173/node_modules/.vite/deps/dist-BEvKR6kC.js?v=1044939e => [200] OK
+73. [GET] http://localhost:5173/node_modules/.vite/deps/dist-DS5lZnk1.js?v=1044939e => [200] OK
+74. [GET] http://localhost:5173/node_modules/.vite/deps/dist-Bki9ignB.js?v=1044939e => [200] OK
+75. [GET] http://localhost:5000/api/auth/me => [200] OK
+76. [GET] http://localhost:5000/api/auth/me => [200] OK
+77. [GET] http://localhost:5173/src/pages/admin/product-edit-page.tsx?t=1792540899939 => [200] OK
+78. [GET] http://localhost:5000/api/wishlist => [200] OK
+79. [GET] http://localhost:5173/src/hooks/useDocumentTitle.ts => [200] OK
+80. [GET] http://localhost:5173/src/components/ui/alert-dialog.tsx => [200] OK
+81. [GET] http://localhost:5173/src/components/ui/label.tsx => [200] OK
+82. [GET] http://localhost:5173/src/components/ui/textarea.tsx => [200] OK
+83. [GET] http://localhost:5173/src/components/ui/select.tsx => [200] OK
+84. [GET] http://localhost:5173/src/components/admin/image-upload.tsx?t=1792540841753 => [200] OK
+85. [GET] http://localhost:5173/src/pages/admin/products-page.tsx?t=1792538311981 => [200] OK
+86. [GET] http://localhost:5173/node_modules/.vite/deps/@radix-ui_react-alert-dialog.js?v=1044939e => [200] OK
+87. [GET] http://localhost:5173/node_modules/.vite/deps/@radix-ui_react-label.js?v=1044939e => [200] OK
+88. [GET] http://localhost:5173/node_modules/.vite/deps/@radix-ui_react-select.js?v=1044939e => [200] OK
+89. [GET] http://localhost:5173/node_modules/.vite/deps/@radix-ui_react-dialog.js?v=1044939e => [200] OK
+90. [GET] http://localhost:5173/src/components/ui/badge.tsx => [200] OK
+91. [GET] http://localhost:5173/src/components/ui/card.tsx => [200] OK
+92. [GET] http://localhost:5173/src/components/ui/table.tsx => [200] OK
+93. [GET] http://localhost:5173/src/components/ui/dialog.tsx => [200] OK
+94. [GET] http://localhost:5173/src/components/common/pagination.tsx => [200] OK
+95. [GET] http://localhost:5000/api/categories/all => [200] OK
+96. [GET] http://localhost:5000/api/contact/admin/new-count => [200] OK
+97. [GET] http://localhost:5000/api/categories/all => [200] OK
+98. [GET] http://localhost:5000/api/contact/admin/new-count => [200] OK
+99. [GET] http://localhost:5000/api/contact/admin/new-count => [200] OK
+100. [POST] http://localhost:5000/api/upload => [200] OK
+101. [POST] http://localhost:5000/api/upload => [200] OK
+102. [POST] http://localhost:5000/api/upload => [200] OK
+103. [POST] http://localhost:5000/api/upload => [200] OK
+104. [POST] http://localhost:5000/api/upload => [200] OK
+105. [POST] http://localhost:5000/api/upload => [200] OK
+106. [POST] http://localhost:5000/api/upload => [200] OK
+107. [POST] http://localhost:5000/api/upload => [200] OK
+108. [GET] https://res.cloudinary.com/f9fhvg1w/image/upload/v1792541447/store3d/products/evpii5p7j8fmzlbsac2z.jpg => [200] 
+109. [GET] https://res.cloudinary.com/f9fhvg1w/image/upload/v1792541448/store3d/products/uwyw3yfqhpcae0yiu93b.jpg => [200] 
+110. [GET] https://res.cloudinary.com/f9fhvg1w/image/upload/v1792541449/store3d/products/hunkoyz3yjlkjqstd9dr.jpg => [200] 
+111. [GET] https://res.cloudinary.com/f9fhvg1w/image/upload/v1792541450/store3d/products/iwahxklkuottckkipw98.jpg => [200] 
+112. [GET] https://res.cloudinary.com/f9fhvg1w/image/upload/v1792541451/store3d/products/u627o3nu0xkgjllsj6pk.jpg => [200] 
+113. [GET] https://res.cloudinary.com/f9fhvg1w/image/upload/v1792541452/store3d/products/pazzuitmvn4acp1yx5vw.jpg => [200] 
+114. [GET] https://res.cloudinary.com/f9fhvg1w/image/upload/v1792541453/store3d/products/y4n2mb6u0mt8ylvwcneo.jpg => [200] 
+115. [GET] https://res.cloudinary.com/f9fhvg1w/image/upload/v1792541455/store3d/products/olh3m5pqztyjgtixd8lo.jpg => [200] 
+116. [GET] http://localhost:5000/api/contact/admin/new-count => [200] OK
+117. [GET] http://localhost:5000/api/contact/admin/new-count => [200] OK
