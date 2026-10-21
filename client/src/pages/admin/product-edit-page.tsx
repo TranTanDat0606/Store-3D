@@ -344,7 +344,7 @@ export default function AdminProductEditPage() {
       <div className="flex flex-col gap-4 border-b border-border pb-6 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
           <nav className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground" aria-label="Đường dẫn trang">
-            <span>STORE 3D</span>
+            <span>3D RUBY</span>
             <ChevronRight className="size-3" />
             <span>Sản phẩm</span>
             <ChevronRight className="size-3" />

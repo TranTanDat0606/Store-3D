@@ -1,27 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" role="img" aria-label="STORE 3D">
-  <!-- STORE 3D primary gold monogram — exact vector data from .stitch/designs/logo-system.html (Primary Lockup icon). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" role="img" aria-label="3D RUBY">
+  <!-- 3D RUBY Mecha Icon — Chiseled Metallic Silver 'R' with Dynamic Ruby Red Slash -->
   <defs>
-    <linearGradient gradientUnits="userSpaceOnUse" id="g-mark-grad-top" x1="50" y1="12" x2="50" y2="48">
-      <stop offset="0%" stop-color="#FFDEA5"/>
-      <stop offset="100%" stop-color="#EDB84C"/>
+    <linearGradient id="ruby-metal-top" x1="20" y1="15" x2="80" y2="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#E5E7EB"/>
+      <stop offset="100%" stop-color="#9CA3AF"/>
     </linearGradient>
-    <linearGradient gradientUnits="userSpaceOnUse" id="g-mark-grad-left" x1="16" y1="48" x2="50" y2="88">
-      <stop offset="0%" stop-color="#EDB84C"/>
-      <stop offset="100%" stop-color="#9B731D"/>
+    <linearGradient id="ruby-metal-dark" x1="20" y1="45" x2="80" y2="85" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9CA3AF"/>
+      <stop offset="50%" stop-color="#6B7280"/>
+      <stop offset="100%" stop-color="#374151"/>
     </linearGradient>
-    <linearGradient gradientUnits="userSpaceOnUse" id="g-mark-grad-right" x1="50" y1="48" x2="84" y2="88">
-      <stop offset="0%" stop-color="#D49E35"/>
-      <stop offset="100%" stop-color="#5D4200"/>
+    <linearGradient id="ruby-slash" x1="10" y1="80" x2="95" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C8102E"/>
+      <stop offset="100%" stop-color="#E53950"/>
     </linearGradient>
   </defs>
-  <!-- Top Face Isometric -->
-  <polygon fill="url(#g-mark-grad-top)" points="50,14 84,33 50,52 16,33" stroke="#FFDEA5" stroke-linejoin="round" stroke-width="1.5"/>
-  <!-- Left Face Isometric with 3D Layer Slices -->
-  <polygon fill="url(#g-mark-grad-left)" points="16,35 50,54 50,86 16,67" stroke="#EDB84C" stroke-linejoin="round" stroke-width="1.5"/>
-  <!-- Right Face Isometric with Cutout Tech lines -->
-  <polygon fill="url(#g-mark-grad-right)" points="50,54 84,35 84,67 50,86" stroke="#EDB84C" stroke-linejoin="round" stroke-width="1.5"/>
-  <!-- Central 3D Core Core-Line Slice -->
-  <line stroke="#07090F" stroke-linecap="round" stroke-width="2.5" x1="50" y1="20" x2="50" y2="46"/>
-  <line stroke="#07090F" stroke-linecap="round" stroke-width="2.5" x1="28" y1="47" x2="50" y2="60"/>
-  <line stroke="#07090F" stroke-linecap="round" stroke-width="2.5" x1="72" y1="47" x2="50" y2="60"/>
+
+  <!-- Mecha Armor Plate (Outer subtle tech octagon) -->
+  <polygon points="18,12 82,12 92,22 92,78 82,88 18,88 8,78 8,22" fill="#0B0D12" stroke="#1E2535" stroke-width="2"/>
+
+  <!-- Chiseled Letter 'R' Upper Facet -->
+  <path d="M26 22 L62 22 C72 22 78 28 78 38 C78 46 72 52 64 54 L60 54 L52 44 L58 44 C62 44 65 42 65 37 C65 32 61 30 55 30 L40 30 L40 54 L26 54 Z" fill="url(#ruby-metal-top)"/>
+
+  <!-- Chiseled Letter 'R' Lower Stem & Leg -->
+  <path d="M26 54 L40 54 L40 78 L26 78 Z" fill="url(#ruby-metal-dark)"/>
+  <path d="M52 54 L78 78 L62 78 L42 56 Z" fill="url(#ruby-metal-dark)"/>
+
+  <!-- Dynamic Ruby Red Slash -->
+  <polygon points="12,68 94,42 88,52 38,72" fill="url(#ruby-slash)"/>
+
+  <!-- Core tech accent lines -->
+  <line x1="8" y1="22" x2="22" y2="8" stroke="#E53950" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="92" y1="78" x2="78" y2="92" stroke="#C8102E" stroke-width="1.5" stroke-linecap="round"/>
 </svg>

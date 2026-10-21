@@ -289,7 +289,7 @@ export default function ReviewFormPage() {
           </h1>
           <p className="text-muted-foreground mx-auto mt-2 max-w-lg text-xs leading-relaxed md:text-sm">
             Chia sẻ phản hồi thực tế của bạn về chất lượng in 3D Resin 8K Ultra, độ hoàn thiện mạ
-            vàng thủ công và đóng gói bảo hộ của STORE 3D.
+            vàng thủ công và đóng gói bảo hộ của 3D RUBY.
           </p>
         </div>
 

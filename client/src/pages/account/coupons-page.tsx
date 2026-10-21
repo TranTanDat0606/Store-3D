@@ -362,7 +362,7 @@ export default function CouponsPage() {
               </span>
               <div className="space-y-1.5 text-xs leading-relaxed text-muted-foreground">
                 <p className="text-foreground text-sm font-bold">
-                  Quy định sử dụng voucher tại STORE 3D
+                  Quy định sử dụng voucher tại 3D RUBY
                 </p>
                 <p>
                   • Mỗi đơn hàng chỉ áp dụng tối đa{' '}

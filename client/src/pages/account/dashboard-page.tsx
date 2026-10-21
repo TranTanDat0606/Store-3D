@@ -105,7 +105,7 @@ export default function AccountDashboardPage() {
             </div>
             <p className="text-muted-foreground text-xs leading-relaxed">
               Chào mừng bạn trở lại với không gian sưu tầm nghệ thuật in 3D tại{' '}
-              <strong className="text-primary font-medium">STORE 3D</strong>. Dưới đây là hiện trạng đơn
+              <strong className="text-primary font-medium">3D RUBY</strong>. Dưới đây là hiện trạng đơn
               hàng và tài khoản của bạn.
             </p>
             <div className="text-muted-foreground mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">

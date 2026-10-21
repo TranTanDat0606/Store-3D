@@ -302,7 +302,7 @@ function OrderDetailPanel({
                 {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
               </Button>
             </div>
-            <p className="text-[11px] text-muted-foreground">Tạo lúc: {formatDateTime(order.createdAt)} · Xưởng STORE 3D</p>
+            <p className="text-[11px] text-muted-foreground">Tạo lúc: {formatDateTime(order.createdAt)} · Xưởng 3D RUBY</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -678,7 +678,7 @@ export default function AdminOrdersPage() {
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
           <nav className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-label="Đường dẫn trang">
-            <span>STORE 3D</span>
+            <span>3D RUBY</span>
             <ChevronRight className="size-3" />
             <span>Bán hàng</span>
             <ChevronRight className="size-3" />

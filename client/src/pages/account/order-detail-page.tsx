@@ -329,7 +329,7 @@ export default function OrderDetailPage() {
                 className="text-foreground mb-1.5 flex items-center justify-between font-semibold"
               >
                 <span>
-                  Ghi chú thêm cho STORE 3D <span className="text-muted-foreground text-[11px] font-normal">(tùy chọn)</span>
+                  Ghi chú thêm cho 3D RUBY <span className="text-muted-foreground text-[11px] font-normal">(tùy chọn)</span>
                 </span>
                 <span className="text-muted-foreground text-[10px]">Tối đa 200 ký tự</span>
               </label>
@@ -339,7 +339,7 @@ export default function OrderDetailPage() {
                 maxLength={200}
                 value={cancelNote}
                 onChange={(e) => setCancelNote(e.target.value)}
-                placeholder="Chia sẻ thêm lý do để STORE 3D cải thiện dịch vụ chế tác hoàn thiện..."
+                placeholder="Chia sẻ thêm lý do để 3D RUBY cải thiện dịch vụ chế tác hoàn thiện..."
                 className="border-input bg-muted text-foreground placeholder:text-muted-foreground focus:ring-ring w-full resize-none rounded-lg border p-2.5 text-xs focus:outline-none focus:ring-1"
               />
             </div>

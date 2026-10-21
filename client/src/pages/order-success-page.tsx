@@ -238,7 +238,7 @@ export default function OrderSuccessPage() {
           Đặt hàng thành công!
         </h1>
         <p className="text-muted-foreground mx-auto mb-6 max-w-xl text-sm leading-relaxed md:text-base">
-          Cảm ơn bạn đã lựa chọn STORE 3D. Chúng tôi sẽ liên hệ xác nhận trong 24h và bắt đầu quy
+          Cảm ơn bạn đã lựa chọn 3D RUBY. Chúng tôi sẽ liên hệ xác nhận trong 24h và bắt đầu quy
           trình chế tác mô hình.
         </p>
         {/* Order Code Badge Bar */}

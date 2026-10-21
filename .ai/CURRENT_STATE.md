@@ -4,7 +4,15 @@
 
 ## Current Project Status
 
-**Stable and working.** Fully functional Vietnamese e-commerce store for 3D-printed models. Client + API on Vercel, server on Render.
+**Stable and working.** Full rebranding to **3D RUBY** completed on branch `dev`. Mecha Premium Dark Industrial identity (Ruby Red `#C8102E`, Obsidian Black `#0B0D12`, Metallic Silver `#E5E7EB`, Accent Red `#E53950`).
+
+## BRAND REBRANDING — 3D RUBY (2026-10-22, COMPLETE on `dev`)
+- **Brand Identity:** 3D RUBY — High-End Mecha & 3D Collectibles (Gundam, Transformer & Precision 3D models).
+- **Official Logo Asset:** RUBY Dynamic Slash cleanly extracted from official reference image with transparent background (1x, 2x, 4x Retina PNGs + SVG vector icons).
+- **Design System:** Obsidian Black `#0B0D12`, Ruby Red `#C8102E`, Accent Red `#E53950`, Metallic Silver `#E5E7EB`. Gold/Yellow tokens eliminated from branding; business status warnings preserved.
+- **Coverage:** Complete synchronization across Storefront (Navbar, Footer, Home, PLP, PDP, Contact, News, Account, Cart Drawer, AI Chat), Admin Dashboard (all 11 management modules), Document titles (`useDocumentTitle`), Favicon, Metadata, and Server Email Templates.
+- **Quality Gates:** Client build (`tsc -b && vite build`) 100% clean; Server unit tests **88/88 PASS**; Playwright visual verification across Desktop & Mobile 0px overflow, 0 errors. Report: `review-artifacts/rebranding-3d-ruby/REPORT.md`.
+
 
 ## FULL REBUILD — Backend Trust Track (2026-10-17, COMPLETE on `dev`, demo sync awaiting owner approval)
 

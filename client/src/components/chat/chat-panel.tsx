@@ -244,7 +244,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <h2 id="chat-panel-title" className="truncate text-sm font-bold text-foreground">
-                      Trợ lý STORE 3D
+                      Trợ lý 3D RUBY
                     </h2>
                     <span className="shrink-0 rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary">
                       AI
@@ -318,7 +318,7 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
                   <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-border bg-card p-3 text-foreground shadow-sm">
                     <p className="leading-relaxed">
                       Xin chào! Mình là trợ lý AI của{' '}
-                      <strong className="font-semibold text-primary">STORE 3D</strong>. Mình có thể
+                      <strong className="font-semibold text-primary">3D RUBY</strong>. Mình có thể
                       hỗ trợ bạn tư vấn vật liệu Resin 8K/PLA, tra cứu kích thước mô hình hoặc kiểm
                       tra đơn hàng.
                     </p>

@@ -84,7 +84,7 @@ const SOCIALS = [
 const FAQ_ITEMS = [
   {
     icon: FileText,
-    question: 'STORE 3D nhận in những định dạng file nào?',
+    question: '3D RUBY nhận in những định dạng file nào?',
     answer:
       'Hệ thống chấp nhận các file chuẩn: .STL, .OBJ, .STEP, .3MF. Nếu bạn chỉ có ảnh phác thảo ý tưởng 2D, đội ngũ 3D Modeler của chúng tôi hỗ trợ dựng file 3D tính phí riêng.',
   },
@@ -181,7 +181,7 @@ export default function ContactPage() {
       await contactApi.submit(values)
       setSent(true)
       form.reset()
-      toast.success('Gửi liên hệ thành công', { description: 'Store 3D sẽ phản hồi bạn trong thời gian sớm nhất.' })
+      toast.success('Gửi liên hệ thành công', { description: '3D RUBY sẽ phản hồi bạn trong thời gian sớm nhất.' })
       setTimeout(() => setSent(false), 6000)
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -205,11 +205,11 @@ export default function ContactPage() {
           HỖ TRỢ &amp; TƯ VẤN{supportHours ? ` (${supportHours})` : ''}
         </div>
         <h1 className="text-3xl leading-tight font-extrabold tracking-tight sm:text-5xl">
-          Liên hệ với <span className="text-primary">STORE 3D</span>
+          Liên hệ với <span className="text-primary">3D RUBY</span>
         </h1>
         <p className="text-muted-foreground text-sm leading-relaxed md:text-base">
           Bạn cần tư vấn mô hình Resin 8K, đặt in theo yêu cầu custom riêng hoặc có câu hỏi về đơn
-          hàng? Đội ngũ chuyên gia và kỹ thuật viên chế tác STORE 3D luôn sẵn sàng đồng hành cùng bạn.
+          hàng? Đội ngũ chuyên gia và kỹ thuật viên chế tác 3D RUBY luôn sẵn sàng đồng hành cùng bạn.
         </p>
       </section>
 
@@ -405,13 +405,13 @@ export default function ContactPage() {
                     className="border-success/40 bg-success/10 text-success flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium"
                   >
                     <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-                    Cảm ơn bạn! STORE 3D đã ghi nhận yêu cầu và sẽ liên hệ sớm.
+                    Cảm ơn bạn! 3D RUBY đã ghi nhận yêu cầu và sẽ liên hệ sớm.
                   </p>
                 )}
 
                 <p className="text-muted-foreground flex items-center justify-center gap-1.5 text-center text-xs">
                   <BadgeCheck className="text-primary size-3.5 shrink-0" aria-hidden="true" />
-                  Cảm ơn bạn. Đội ngũ STORE 3D cam kết bảo mật thông tin và sẽ phản hồi trong vòng 24h
+                  Cảm ơn bạn. Đội ngũ 3D RUBY cam kết bảo mật thông tin và sẽ phản hồi trong vòng 24h
                   làm việc.
                 </p>
               </div>
@@ -504,7 +504,7 @@ export default function ContactPage() {
           </span>
           <h2 className="text-2xl font-bold">Câu hỏi thường gặp</h2>
           <p className="text-muted-foreground text-xs md:text-sm">
-            Một số câu hỏi phổ biến nhất từ khách hàng khi đặt gia công và mua mô hình tại STORE 3D.
+            Một số câu hỏi phổ biến nhất từ khách hàng khi đặt gia công và mua mô hình tại 3D RUBY.
           </p>
         </div>
         <div

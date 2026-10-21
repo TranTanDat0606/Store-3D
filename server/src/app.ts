@@ -64,7 +64,7 @@ export function createApp() {
     const state = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
     res.status(200).json({
       success: true,
-      message: 'Store 3D API',
+      message: '3D RUBY API',
       data: { status: 'ok', db: state, timestamp: new Date().toISOString() },
     });
   });

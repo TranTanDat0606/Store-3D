@@ -180,7 +180,7 @@ export default function AdminSettingsPage() {
                   type="email"
                   value={form.email || ''}
                   onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
-                  placeholder="VD: contact@store3d.vn"
+                  placeholder="VD: contact@3druby.vn"
                   maxLength={200}
                 />
               </div>
@@ -221,7 +221,7 @@ export default function AdminSettingsPage() {
                       socialLinks: { ...prev.socialLinks, facebook: e.target.value },
                     }))
                   }
-                  placeholder="VD: https://facebook.com/store3d.official"
+                  placeholder="VD: https://facebook.com/3druby.official"
                   maxLength={200}
                 />
               </div>
@@ -253,7 +253,7 @@ export default function AdminSettingsPage() {
                       socialLinks: { ...prev.socialLinks, instagram: e.target.value },
                     }))
                   }
-                  placeholder="VD: https://instagram.com/store3d_gallery"
+                  placeholder="VD: https://instagram.com/3druby_gallery"
                   maxLength={200}
                 />
               </div>

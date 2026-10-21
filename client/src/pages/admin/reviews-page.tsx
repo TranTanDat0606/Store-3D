@@ -223,7 +223,7 @@ export default function AdminReviewsPage() {
       {/* Header: breadcrumb + H1 + moderation badge + description (screen copy verbatim). */}
       <div className="min-w-0">
         <nav className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-label="Đường dẫn trang">
-          <span>STORE 3D</span>
+          <span>3D RUBY</span>
           <ChevronRight className="size-3" />
           <span className="text-foreground">Đánh giá sản phẩm</span>
         </nav>
@@ -432,7 +432,7 @@ export default function AdminReviewsPage() {
 
           <div className="space-y-3 text-xs">
             <p className="leading-relaxed text-muted-foreground">
-              Đánh giá này sẽ bị gỡ bỏ ngay lập tức khỏi hệ thống STORE 3D. Thao tác này sẽ trực tiếp làm
+              Đánh giá này sẽ bị gỡ bỏ ngay lập tức khỏi hệ thống 3D RUBY. Thao tác này sẽ trực tiếp làm
               thay đổi điểm đánh giá trung bình của sản phẩm{' '}
               <span className="font-medium text-foreground">{targetProduct?.name ?? 'này'}</span> và không thể hoàn tác.
             </p>

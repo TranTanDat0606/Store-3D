@@ -23,10 +23,10 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
 }
 
 const GREETING_RESPONSES = [
-  'Xin chào! Mình là trợ lý AI của Store3D. Bạn muốn tìm mô hình 3D, xem sản phẩm nổi bật, hay cần mình tư vấn theo ngân sách?',
-  'Chào bạn! Chào mừng đến với Store3D. Mình có thể giúp bạn tìm mô hình 3D phù hợp, tư vấn chất liệu, hoặc gợi ý sản phẩm theo ngân sách.',
+  'Xin chào! Mình là trợ lý AI của 3D RUBY. Bạn muốn tìm mô hình 3D, xem sản phẩm nổi bật, hay cần mình tư vấn theo ngân sách?',
+  'Chào bạn! Chào mừng đến với 3D RUBY. Mình có thể giúp bạn tìm mô hình 3D phù hợp, tư vấn chất liệu, hoặc gợi ý sản phẩm theo ngân sách.',
   'Xin chào! Mình sẵn sàng giúp bạn tìm mô hình 3D yêu thích. Bạn có ngân sách cụ thể nào không?',
-  'Chào bạn đến với Store3D! Bạn cần tìm mô hình 3D, tư vấn in 3D, hay xem sản phẩm đang giảm giá?',
+  'Chào bạn đến với 3D RUBY! Bạn cần tìm mô hình 3D, tư vấn in 3D, hay xem sản phẩm đang giảm giá?',
 ];
 
 const GREETING_PATTERNS = /^(hello|hi|hey|xin\s*chào|chào|alo|chào\s*bạn|xin\s*chào\s*bạn|hey\s*bạn|hi\s*bạn|hello\s*bạn)\b/i;
@@ -218,11 +218,11 @@ async function searchProductsSorted(sort: Record<string, 1 | -1>, label: string)
   );
 
   if (products.length === 0) {
-    return `Hiện tại Store3D chưa có sản phẩm nào.`;
+    return `Hiện tại 3D RUBY chưa có sản phẩm nào.`;
   }
 
   const lines = products.map((p) => formatProductLine(p));
-  return `Đây là ${label} tại Store3D:\n\n${lines.join('\n')}\n\nBạn có muốn xem chi tiết sản phẩm nào không?`;
+  return `Đây là ${label} tại 3D RUBY:\n\n${lines.join('\n')}\n\nBạn có muốn xem chi tiết sản phẩm nào không?`;
 }
 
 async function searchProductsBySales(sortDir: 1 | -1, label: string) {
@@ -269,11 +269,11 @@ async function searchProductsBySales(sortDir: 1 | -1, label: string) {
   );
 
   if (products.length === 0) {
-    return `Hiện tại Store3D chưa có sản phẩm nào.`;
+    return `Hiện tại 3D RUBY chưa có sản phẩm nào.`;
   }
 
   const lines = products.map((p) => formatProductLine(p, true));
-  return `Đây là ${label} tại Store3D:\n\n${lines.join('\n')}\n\nBạn có muốn xem chi tiết sản phẩm nào không?`;
+  return `Đây là ${label} tại 3D RUBY:\n\n${lines.join('\n')}\n\nBạn có muốn xem chi tiết sản phẩm nào không?`;
 }
 
 function buildBudgetResponse(products: Awaited<ReturnType<typeof searchProductsByBudget>>, budget: { min?: number; max?: number; target?: number }): string {
@@ -286,7 +286,7 @@ function buildBudgetResponse(products: Awaited<ReturnType<typeof searchProductsB
         : `dưới ${formatPrice(budget.max!)}`;
 
   if (products.length === 0) {
-    return `Hiện tại Store3D chưa có sản phẩm phù hợp với ngân sách ${budgetStr}. Bạn có thể thử ngân sách khác hoặc xem toàn bộ sản phẩm tại /san-pham`;
+    return `Hiện tại 3D RUBY chưa có sản phẩm phù hợp với ngân sách ${budgetStr}. Bạn có thể thử ngân sách khác hoặc xem toàn bộ sản phẩm tại /san-pham`;
   }
 
   const lines = products.map((p) => formatProductLine(p));
@@ -329,9 +329,9 @@ function generateMockResponse(userMessage: string, contextProducts?: string): Pr
 
           if (allProducts.length > 0) {
             const lines = allProducts.map((p) => formatProductLine(p));
-            return `Đây là một số sản phẩm hiện có tại Store3D:\n\n${lines.join('\n')}\n\nBạn có muốn tìm sản phẩm theo ngân sách cụ thể không?`;
+            return `Đây là một số sản phẩm hiện có tại 3D RUBY:\n\n${lines.join('\n')}\n\nBạn có muốn tìm sản phẩm theo ngân sách cụ thể không?`;
           } else {
-            return 'Hiện tại Store3D chưa có sản phẩm. Bạn có thể quay lại sau!';
+            return 'Hiện tại 3D RUBY chưa có sản phẩm. Bạn có thể quay lại sau!';
           }
         }
       } else {
@@ -340,7 +340,7 @@ function generateMockResponse(userMessage: string, contextProducts?: string): Pr
           const products = await searchProductsByBudget(budget);
           return buildBudgetResponse(products, budget);
         } else {
-          return 'Mình là trợ lý AI của Store3D. Mình có thể giúp bạn tìm mô hình 3D, tư vấn ngân sách, hoặc xem sản phẩm nổi bật. Bạn cần gì?';
+          return 'Mình là trợ lý AI của 3D RUBY. Mình có thể giúp bạn tìm mô hình 3D, tư vấn ngân sách, hoặc xem sản phẩm nổi bật. Bạn cần gì?';
         }
       }
     } catch (err: any) {

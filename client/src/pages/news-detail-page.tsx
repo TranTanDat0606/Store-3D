@@ -535,7 +535,7 @@ export default function NewsDetailPage() {
                     </div>
                     <div>
                       <h4 className="text-foreground text-sm font-bold">Tư vấn bảo dưỡng mô hình</h4>
-                      <p className="text-muted-foreground text-xs">Xưởng Chế tác &amp; Phục hồi STORE 3D</p>
+                      <p className="text-muted-foreground text-xs">Xưởng Chế tác &amp; Phục hồi 3D RUBY</p>
                     </div>
                   </div>
                   <p className="text-muted-foreground text-xs leading-relaxed">
@@ -667,7 +667,7 @@ export default function NewsDetailPage() {
                 Dịch vụ chế tác theo yêu cầu
               </div>
               <h2 className="text-2xl leading-tight font-extrabold md:text-4xl">
-                Tạo mô hình in 3D của riêng bạn — Liên hệ STORE 3D
+                Tạo mô hình in 3D của riêng bạn — Liên hệ 3D RUBY
               </h2>
               <p className="text-muted-foreground text-sm leading-relaxed md:text-base">
                 Bạn có file 3D độc quyền hoặc cần phục chế mô hình? Đội ngũ kỹ thuật viên xưởng STORE

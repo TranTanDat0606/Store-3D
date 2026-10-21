@@ -73,19 +73,19 @@ export function Footer() {
           hasContact ? 'lg:grid-cols-4' : 'lg:grid-cols-3',
         )}
       >
-        {/* Cột 1: Thương hiệu STORE 3D & Sứ mệnh */}
+        {/* Cột 1: Thương hiệu 3D RUBY & Sứ mệnh */}
         <div className="space-y-4">
-          <Link to="/" className="inline-flex" aria-label="STORE 3D — Trang chủ">
+          <Link to="/" className="inline-flex" aria-label="3D RUBY — Trang chủ">
             <Logo variant="lockup" alt="" />
           </Link>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Đam mê kiến tạo mô hình in 3D hoàn mỹ tại Việt Nam. Tiên phong ứng dụng công nghệ in
-            quang hóa Resin SLA 8K và FDM công nghiệp chính xác từng micromet.
+            Đam mê kiến tạo mô hình cơ khí, Gundam, Transformer và tác phẩm in 3D công nghệ cao tại Việt Nam.
+            Tiên phong chế tác Resin 8K và FDM công nghiệp sắc nét đến từng chi tiết vi mô.
           </p>
           <div>
             <span className="inline-flex items-center gap-2 rounded border border-border bg-secondary px-2.5 py-1 text-[11px] font-semibold text-primary">
               <BadgeCheck className="size-3.5" aria-hidden="true" />
-              Chứng nhận SLA/FDM 8K Master
+              Chứng nhận Mecha 3D Master
             </span>
           </div>
           {/* Social links: icons render IFF the settings payload carries a URL. */}
@@ -242,8 +242,7 @@ export function Footer() {
       <div className="border-t border-border/60 py-5">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-xs text-muted-foreground md:flex-row md:px-8">
           <p className="text-center md:text-left">
-            © {new Date().getFullYear()} STORE 3D Việt Nam. Bảo lưu mọi quyền. Đam mê kiến tạo mô
-            hình in 3D hoàn mỹ.
+            © {new Date().getFullYear()} 3D RUBY Việt Nam. Bảo lưu mọi quyền. Đam mê mô hình cơ khí &amp; nghệ thuật sưu tầm high-tech.
           </p>
           <div className="flex items-center gap-4 text-[11px]">
             <span className="flex items-center gap-1 text-success">
@@ -251,7 +250,7 @@ export function Footer() {
               Thanh toán an toàn
             </span>
             <span aria-hidden="true">·</span>
-            <span className="text-primary">Obsidian Gold UI v2.4</span>
+            <span className="text-primary">Mecha Industrial UI v3.0</span>
           </div>
         </div>
       </div>

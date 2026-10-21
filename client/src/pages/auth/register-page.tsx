@@ -100,7 +100,7 @@ export default function RegisterPage() {
   return (
     <AuthShell active="register">
       <div className="space-y-1">
-        <h2 className="text-foreground text-xl font-bold tracking-tight">Tạo tài khoản STORE 3D</h2>
+        <h2 className="text-foreground text-xl font-bold tracking-tight">Tạo tài khoản 3D RUBY</h2>
         <p className="text-muted-foreground text-xs">
           Khám phá vũ trụ mô hình in 3D và tham gia cộng đồng nhà sưu tầm tinh hoa.
         </p>

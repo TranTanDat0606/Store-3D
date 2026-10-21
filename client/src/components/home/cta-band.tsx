@@ -49,7 +49,7 @@ export function CtaBand() {
                   data (the owner mandate targeted hotline/hours → those stay
                   settings-driven above). Kept as approved. */}
               <p className="text-sm leading-relaxed text-muted-foreground md:text-base">
-                Bạn có file 3D độc quyền hoặc ý tưởng riêng? STORE 3D nhận in theo yêu cầu với vật
+                Bạn có file 3D độc quyền hoặc ý tưởng riêng? 3D RUBY nhận in theo yêu cầu với vật
                 liệu cao cấp, bảo hành chi tiết sắc nét và giao hàng toàn quốc.
               </p>
             </div>
@@ -57,7 +57,7 @@ export function CtaBand() {
             <div className="flex w-full shrink-0 flex-col gap-3.5 sm:flex-row md:w-auto md:flex-col lg:flex-row">
               <Button
                 size="lg"
-                className="rounded-xl bg-primary px-6 font-bold text-background shadow-lg shadow-primary/20 transition-all hover:bg-primary/90 hover:shadow-xl hover:shadow-primary/30"
+                className="rounded-xl bg-primary px-6 font-bold text-white shadow-lg shadow-primary/20 transition-all hover:bg-primary/90 hover:shadow-xl hover:shadow-primary/30"
                 asChild
               >
                 <Link to="/lien-he">

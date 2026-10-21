@@ -191,7 +191,7 @@ export default function ProfilePage() {
                   <FormControl>
                     <div className="relative">
                       <Mail className={fieldIcon} aria-hidden />
-                      <Input type="email" className="pl-9" placeholder="khach@store3d.com" {...field} />
+                      <Input type="email" className="pl-9" placeholder="khach@3druby.vn" {...field} />
                     </div>
                   </FormControl>
                   <FormMessage />

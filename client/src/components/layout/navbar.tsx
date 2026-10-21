@@ -229,15 +229,16 @@ export function Navbar() {
             {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </Button>
 
-          <Link to="/" className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-            <Logo variant="mark" alt="" className="size-7 sm:size-9" />
-            <span className="flex flex-col gap-0.5">
-              <span className="text-primary text-base leading-tight font-black tracking-widest sm:text-xl" style={ORBITRON}>
-                STORE 3D
-              </span>
-              <span className="text-muted-foreground hidden text-[10px] font-medium tracking-wider uppercase xl:block">
-                Mô hình in 3D Resin 8K &amp; FDM
-              </span>
+          <Link to="/" className="flex shrink-0 items-center gap-2 sm:gap-3" aria-label="3D RUBY — Trang chủ">
+            <span
+              className="px-2 py-0.5 text-xs sm:text-sm font-black tracking-widest text-white bg-primary rounded border border-primary/40 shadow-sm"
+              style={ORBITRON}
+            >
+              3D
+            </span>
+            <Logo variant="mark" alt="3D RUBY" className="h-7 sm:h-9" />
+            <span className="text-muted-foreground hidden text-[10px] font-medium tracking-wider uppercase xl:block pl-2 border-l border-border/80">
+              Mô hình Gundam &amp; Mecha High-Tech
             </span>
           </Link>
 
@@ -464,11 +465,14 @@ export function Navbar() {
             className="border-border bg-card absolute inset-y-0 left-0 flex w-[88%] max-w-[340px] flex-col overflow-y-auto border-r p-5 shadow-2xl focus:outline-none"
           >
             <div className="border-border/60 flex items-center justify-between border-b pb-4">
-              <Link to="/" onClick={closeMobile} className="flex items-center gap-2">
-                <Logo variant="mark" alt="" className="size-7" />
-                <span className="text-primary text-lg font-black tracking-wider" style={ORBITRON}>
-                  STORE 3D
+              <Link to="/" onClick={closeMobile} className="flex items-center gap-2" aria-label="3D RUBY — Trang chủ">
+                <span
+                  className="px-1.5 py-0.5 text-xs font-black tracking-widest text-white bg-primary rounded border border-primary/40 shadow-sm"
+                  style={ORBITRON}
+                >
+                  3D
                 </span>
+                <Logo variant="mark" alt="3D RUBY" className="h-7" />
               </Link>
               <button
                 type="button"

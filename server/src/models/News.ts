@@ -55,7 +55,7 @@ const newsSchema = new Schema<INews>(
     author: {
       type: String,
       trim: true,
-      default: 'Store3D',
+      default: '3D RUBY',
     },
     status: {
       type: String,

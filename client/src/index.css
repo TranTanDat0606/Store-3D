@@ -3,43 +3,43 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Obsidian Gold — dark-only theme. Single source: .stitch/DESIGN.md (Design System v2). */
+/* 3D RUBY — Mecha Premium Dark Industrial theme. Single source: BRAND REFERENCE (Ruby Red, Obsidian Black, Metallic Silver). */
 :root {
   --radius: 0.625rem; /* 10px */
-  --background: #07090f;
-  --foreground: #ffffff;
-  --card: #0e1219;
-  --card-foreground: #ffffff;
-  --popover: #151a24;
-  --popover-foreground: #ffffff;
-  --primary: #edb84c;
-  --primary-foreground: #07090f;
-  --secondary: #151a24;
-  --secondary-foreground: #ffffff;
-  --muted: #151a24;
-  --muted-foreground: #94a3b8;
-  --accent: #3e8bff;
-  --accent-foreground: #07090f;
-  --destructive: #f43f5e;
+  --background: #0b0d12;
+  --foreground: #e5e7eb;
+  --card: #12151e;
+  --card-foreground: #f3f4f6;
+  --popover: #151924;
+  --popover-foreground: #f3f4f6;
+  --primary: #c8102e;
+  --primary-foreground: #ffffff;
+  --secondary: #171c26;
+  --secondary-foreground: #e5e7eb;
+  --muted: #171c26;
+  --muted-foreground: #9ca3af;
+  --accent: #e53950;
+  --accent-foreground: #ffffff;
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --success: #34d399;
-  --warning: #fbbf24;
-  --border: #1e2532;
-  --input: #1e2532;
-  --ring: #edb84c;
-  --chart-1: #edb84c;
-  --chart-2: #3e8bff;
-  --chart-3: #2dd4bf;
-  --chart-4: #fb7185;
-  --chart-5: #a78bfa;
-  --sidebar: #0b0f16;
-  --sidebar-foreground: #ffffff;
-  --sidebar-primary: #edb84c;
-  --sidebar-primary-foreground: #07090f;
-  --sidebar-accent: #151a24;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --border: #1e2535;
+  --input: #171c26;
+  --ring: #c8102e;
+  --chart-1: #c8102e;
+  --chart-2: #e53950;
+  --chart-3: #9ca3af;
+  --chart-4: #f87171;
+  --chart-5: #60a5fa;
+  --sidebar: #0e121a;
+  --sidebar-foreground: #e5e7eb;
+  --sidebar-primary: #c8102e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #171c26;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #1e2532;
-  --sidebar-ring: #edb84c;
+  --sidebar-border: #1e2535;
+  --sidebar-ring: #c8102e;
 }
 
 @theme inline {

@@ -182,7 +182,7 @@ export default function NotFoundPage() {
                 </h3>
               </div>
               <p className="text-muted-foreground text-xs sm:text-sm">
-                Khám phá các tác phẩm in 3D bán chạy nhất tại STORE 3D
+                Khám phá các tác phẩm in 3D bán chạy nhất tại 3D RUBY
               </p>
             </div>
             <Link

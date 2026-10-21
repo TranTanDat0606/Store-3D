@@ -44,7 +44,7 @@ export function LoginPromptDialog({ open, onOpenChange }: LoginPromptDialogProps
           <DialogTitle className="text-foreground text-lg font-bold">Đăng nhập để tiếp tục</DialogTitle>
           <DialogDescription className="text-muted-foreground text-xs leading-relaxed">
             Vui lòng đăng nhập tài khoản Khách hàng{' '}
-            <span className="text-primary font-semibold">STORE 3D</span> để lưu mô hình vào danh sách yêu thích và nhận cập
+            <span className="text-primary font-semibold">3D RUBY</span> để lưu mô hình vào danh sách yêu thích và nhận cập
             nhật tiến độ in 3D theo thời gian thực.
           </DialogDescription>
         </DialogHeader>

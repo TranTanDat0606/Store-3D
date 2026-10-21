@@ -6,7 +6,7 @@ export const createNewsSchema = z.object({
   content: z.string().trim().min(1, 'Nội dung là bắt buộc'),
   thumbnail: z.string().optional().default(''),
   category: z.string().trim().optional().default('general'),
-  author: z.string().trim().optional().default('Store3D'),
+  author: z.string().trim().optional().default('3D RUBY'),
   status: z.enum(['draft', 'published']).optional().default('draft'),
 });
 

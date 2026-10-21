@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
 
 /**
- * Per-page `<title>` (Plan 4 T3).
+ * Per-page `<title>` (3D RUBY brand identity).
  *
- * Format: `<Page title> | Store 3D` — brand suffix casing taken verbatim from
- * the static default in `client/index.html` (`Store 3D - Mô hình in 3D`);
+ * Format: `<Page title> | 3D RUBY` — brand suffix casing taken verbatim from
+ * the static default in `client/index.html` (`3D RUBY - Mô hình Gundam & Mecha High-Tech`);
  * the static title stays as-is for the initial HTML load.
  *
  * No unmount restore on purpose: in this SPA every route renders a page that
@@ -13,6 +13,6 @@ import { useEffect } from 'react'
  */
 export function useDocumentTitle(title: string): void {
   useEffect(() => {
-    document.title = title ? `${title} | Store 3D` : 'Store 3D - Mô hình in 3D'
+    document.title = title ? `${title} | 3D RUBY` : '3D RUBY - Mô hình Gundam & Mecha High-Tech'
   }, [title])
 }

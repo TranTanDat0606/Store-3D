@@ -167,7 +167,7 @@ const EMPTY: NewsForm = {
   content: '',
   thumbnail: '',
   category: 'general',
-  author: 'Store3D',
+  author: '3D RUBY',
   status: 'draft',
 }
 
@@ -459,7 +459,7 @@ export default function AdminNewsPage() {
           + H1 + real count chips + description verbatim + primary CTA. */}
       <div className="min-w-0">
         <nav className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground" aria-label="Đường dẫn trang">
-          <span>STORE 3D</span>
+          <span>3D RUBY</span>
           <ChevronRight className="size-3" />
           <span>Truyền thông &amp; Nội dung</span>
           <ChevronRight className="size-3" />
@@ -481,7 +481,7 @@ export default function AdminNewsPage() {
               </span>
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
-              Xuất bản tài liệu kỹ thuật, cẩm nang bảo quản resin/FDM và câu chuyện chế tác xưởng STORE 3D (hỗ trợ trực tiếp 8:30 – 21:00).
+              Xuất bản tài liệu kỹ thuật, cẩm nang bảo quản resin/FDM và câu chuyện chế tác xưởng 3D RUBY (hỗ trợ trực tiếp 8:30 – 21:00).
             </p>
           </div>
           <Button onClick={openCreate} className="min-h-11 shrink-0">
@@ -718,7 +718,7 @@ export default function AdminNewsPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
           <DialogDescription className="sr-only">
-            Biên tập bài viết STORE 3D — tiêu đề, tóm tắt, nội dung và trạng thái xuất bản
+            Biên tập bài viết 3D RUBY — tiêu đề, tóm tắt, nội dung và trạng thái xuất bản
           </DialogDescription>
           {/* Panel header: title + status badge + the screen's action pair. `pr-7` clears the
               built-in close X. */}
@@ -744,7 +744,7 @@ export default function AdminNewsPage() {
                 </div>
                 {form.status === 'published' && (
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    Phiên bản đang hoạt động công khai trên cổng tin tức Store 3D
+                    Phiên bản đang hoạt động công khai trên cổng tin tức 3D RUBY
                   </p>
                 )}
                 {/* Subtitle for drafts omitted — the screen copy claims public visibility,

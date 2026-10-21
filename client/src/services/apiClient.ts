@@ -5,7 +5,7 @@ import { conflictToastMessage, getApiErrorInfo } from '@/lib/apiError'
 export const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000/api' : '/api')
 
 if (!API_URL && !import.meta.env.DEV) {
-  console.error('[Store3D] Missing VITE_API_URL env variable. API calls will fail in production.')
+  console.error('[3D RUBY] Missing VITE_API_URL env variable. API calls will fail in production.')
 }
 
 const apiClient = axios.create({

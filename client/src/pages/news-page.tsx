@@ -199,7 +199,7 @@ export default function NewsPage() {
               </h1>
               <p className="text-muted-foreground mt-3 text-sm leading-relaxed md:text-base">
                 Khám phá quy trình chế tác mô hình resin 8K, công nghệ in FDM tiên tiến, hậu
-                trường nghệ nhân và cảm hứng setup bàn làm việc từ cộng đồng STORE 3D.
+                trường nghệ nhân và cảm hứng setup bàn làm việc từ cộng đồng 3D RUBY.
               </p>
             </div>
             {/* Quick search — WIRE tới server `search` param (PRESERVED fetch,
@@ -483,7 +483,7 @@ export default function NewsPage() {
                 Sẵn sàng tạo mô hình của riêng bạn?
               </h2>
               <p className="text-muted-foreground mx-auto mt-3 max-w-xl text-sm leading-relaxed">
-                Đội ngũ STORE 3D nhận in theo yêu cầu từ file 3D của bạn.
+                Đội ngũ 3D RUBY nhận in theo yêu cầu từ file 3D của bạn.
               </p>
               <div className="mt-8 flex items-center justify-center">
                 <Button
