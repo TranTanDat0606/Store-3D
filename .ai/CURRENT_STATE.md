@@ -43,6 +43,27 @@ Plan `docs/superpowers/plans/2026-10-18-storefront.md` (+ survey `docs/superpowe
 - **Known for Plans 4–6:** post-login race (lands `/` not pending `/admin` — GuestOnlyRoute, T10 finding); admin overflow 15px @390 + admin title/desc on mobile + sidebar visible + logo 404 → Plan 6; 409 double-toast (checkout, Plan 4); review WRITE = Plan 4; news corner renders 0 (DB 0 published — Plan 5 wiring proof); admin dashboard widgets = Plan 6; card add-to-cart `h-8` 32px on related cards (pre-existing, minor); per-page `<title>` NOT done in Plan 3 → Plan 4 task; avatar trigger 39×36 sub-44 (pre-existing, cosmetic).
 - **Honest deltas vs screens (full list in gate REPORT at T10):** hero quick-spec counters/spec-tag omitted (no data source), flash countdown/sold-bars omitted, PLP grid-density + per-group counts omitted, PDP policy/variant/ETA rows omitted, cart VAT/free-ship/coupon blocks omitted (Plan 4), "Tư vấn trực tuyến" omitted.
 
+## FULL REBUILD — Plan 6 "Admin Portal Rebuild" (2026-10-21, TASKS T0–T9 COMPLETE, T10 GATE PENDING on `dev`)
+
+Plan `docs/superpowers/plans/2026-10-21-admin.md` (+ survey `docs/superpowers/specs/2026-10-21-admin-survey.md`), subagent/autonomous execution with rigorous review & verification per task:
+
+- **Commits:**
+  - **T0 plan+survey `11df5db`**
+  - **T1 prep & deferred fixes `ab50a15`**: `useDocumentTitle` on all admin pages; 390px 15px horizontal overflow root-caused and fixed; logo & sidebar verified.
+  - **T2 dashboard `801a727`**: rebuilt to `admin-dashboard.html` with real stats endpoints only (`/api/admin/stats/{overview,revenue,revenue-period,best-selling,orders-by-status}`); zero fabricated numbers.
+  - **T3 products + categories `60d3c88`**: KPI cards, status chips, server query schema search/filters, category CRUD with image upload.
+  - **T4 product edit `2587f88`**: basic/classification/price/danger-zone/images sections; Cloudinary multipart upload flow; server validator parity.
+  - **T5 orders + order detail `0829b31`**: status tabs + transitions table + timeline + server 409 single-surface toast handling.
+  - **T6 coupons + reviews + users `b74c406`**: coupon CRUD with `minOrder`, review moderation + delete confirm dialog, user active toggle & RBAC.
+  - **T7 news + support inbox `5be47be`**: news management with draft|published status enum & markdown editor; 2-pane support inbox with real server transition gating, resolution email trigger & honest outcome toasts.
+  - **T8 mini-game admin + settings `0ff28c0`**: settings minimal page (`PUT /api/settings` whole-subdoc rule, real-time public sync) + mini-game admin test play; honest disclosure of server hardcoded `REWARD_TIERS`.
+  - **T9 docs sync**: this record.
+- **Contract & Architecture invariants:**
+  - Client build 100% clean (zero errors, zero warnings in news/support/settings/mini-game).
+  - Server test suite: **88/88 PASS** (zero failures, all 15 security & consistency gaps preserved).
+  - Zero new npm dependencies introduced.
+  - All honest omissions JSDoc-documented at code sites (no dead UI, no fabricated stats).
+
 ## FULL REBUILD — Plan 5 "News & Contact & AI Chat" (2026-10-21, COMPLETE — AC1–AC10 PASS on `dev`)
 
 Plan `docs/superpowers/plans/2026-10-19-news-contact-chat.md` (+ survey `docs/superpowers/specs/2026-10-19-news-contact-chat-survey.md`), subagent-driven: implement + independent review per task, all APPROVED.
