@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowRight, ChevronDown, Star } from 'lucide-react'
+import { ArrowRight, ChevronDown, Eye, ShoppingBag, Star } from 'lucide-react'
 import { productApi } from '@/services'
+import { useCart } from '@/contexts/CartContext'
+import { Button } from '@/components/ui/button'
 import { formatCurrency } from '@/lib'
 import type { Product } from '@/types'
 
@@ -14,27 +16,18 @@ const FALLBACK_BEST_SELLERS = '/san-pham?sort=best-selling'
 /**
  * AO BING — hero điện ảnh ~3s rồi loop cố định (owner directive Plan 3 T1).
  *
- * Port từ worktree `store3d-aobing` — TOÀN BỘ logic dính cuộn (scrub
- * `video.currentTime`, vùng pin 160/190svh, progress hairline) đã bị LOẠI BỎ.
- * Không còn listener cuộn nào: video tự phát (muted, loop) độc lập với trang.
- *
- * Bố cục theo 3 màn hình `.stitch/designs/home-*`:
- * - desktop (lg+): 2 cột — nội dung trái (7 cột) + khung figure bo góc 4/5 (5 cột).
- * - tablet/mobile: video là nền banner toàn chiều rộng, nội dung phủ lên trên.
- *
- * Treatment: vào trang = fade/rise nhẹ (~0.9s, framer-motion entrance only)
- * rồi ổn định — video loop chậm; màn hình home chỉ show frame hero đứng.
- * Reduced-motion: matchMedia trong component → video đứng ở frame đầu,
- * bỏ toàn bộ entrance animation.
- * Video lỗi → giữ poster (onError).
- * CTA "Khám phá ngay": tìm sản phẩm AO BING có thật trong DB, thiếu thì
- * fallback /san-pham — không bịa liên kết sản phẩm.
+ * Truthful Showcase & Direct CTA (owner directive 2026-10-21):
+ * - Honest labeling: "Cinematic Video Showcase" (no fake 360° interactive claim).
+ * - Interactive CTAs: "Mua ngay" (adds to cart + opens drawer) & "Xem chi tiết" (links to product PDP).
+ * - Desktop: displayed as an interactive overlay on the 3D figure frame.
+ * - Mobile / Touch: always accessible directly in the hero viewport.
  */
 export function AobingHero() {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [reducedMotion, setReducedMotion] = useState(false)
   const [videoFailed, setVideoFailed] = useState(false)
   const [aobing, setAobing] = useState<Product | null>(null)
+  const { addItem, openCart } = useCart()
 
   /* prefers-reduced-motion — matchMedia chủ động trong component */
   useEffect(() => {
@@ -78,6 +71,15 @@ export function AobingHero() {
       cancelled = true
     }
   }, [])
+
+  /* Quick Buy handler */
+  const handleBuyNow = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (!aobing) return
+    addItem(aobing, 1)
+    openCart()
+  }
 
   /* Entrance chỉ chạy 1 lần lúc mount, tổng ≤3s rồi ổn định */
   const enter = (delay: number) =>
@@ -149,8 +151,7 @@ export function AobingHero() {
             </p>
           </motion.div>
 
-          {/* CTA — "Khám phá ngay" verbatim; href screen "#ban-chay" map sang
-              route best-sellers có thật (section anchor thuộc T2/T3) */}
+          {/* CTA — "Khám phá ngay" & "Sản phẩm bán chạy" */}
           <motion.div {...enter(0.3)} className="flex flex-wrap items-center gap-3 pt-2 sm:gap-4">
             <Link
               to={ctaHref}
@@ -169,6 +170,49 @@ export function AobingHero() {
             </Link>
           </motion.div>
 
+          {/* Mobile Touch CTA Card — Always accessible on touch/mobile devices */}
+          {aobing && (
+            <motion.div {...enter(0.35)} className="pt-2 lg:hidden">
+              <div className="flex flex-col gap-2.5 rounded-xl border border-border/70 bg-card/85 p-3.5 shadow-xl backdrop-blur-md">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="size-2 rounded-full bg-primary animate-pulse" />
+                    <span className="text-xs font-bold text-foreground line-clamp-1">{aobing.name}</span>
+                  </div>
+                  <div className="flex items-baseline gap-1 shrink-0">
+                    <span className="text-xs font-bold text-primary">{formatCurrency(aobing.salePrice)}</span>
+                    {aobing.originalPrice > aobing.salePrice && (
+                      <span className="text-[10px] text-muted-foreground line-through">
+                        {formatCurrency(aobing.originalPrice)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    size="sm"
+                    onClick={handleBuyNow}
+                    className="min-h-10 text-xs font-bold gap-1.5 shadow-md shadow-primary/20"
+                  >
+                    <ShoppingBag className="size-3.5" />
+                    Mua ngay
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="min-h-10 text-xs font-semibold gap-1.5 border-border hover:border-primary/50"
+                  >
+                    <Link to={ctaHref}>
+                      <Eye className="size-3.5" />
+                      Xem chi tiết
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
           {/* Gợi ý khám phá thêm — chỉ mobile theo home-mobile */}
           <div className="flex items-center justify-center gap-1 pt-2 text-[11px] text-muted-foreground lg:hidden">
             <span>Cuộn khám phá tủ trưng bày</span>
@@ -183,7 +227,7 @@ export function AobingHero() {
             : { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.9, ease: 'easeOut' as const } })}
           className="absolute inset-0 z-0 lg:static lg:col-span-5"
         >
-          <div className="relative h-full w-full overflow-hidden lg:aspect-[4/5] lg:rounded-2xl lg:border lg:border-border/60 lg:shadow-2xl">
+          <div className="group relative h-full w-full overflow-hidden lg:aspect-[4/5] lg:rounded-2xl lg:border lg:border-border/60 lg:shadow-2xl">
             {videoFailed ? (
               <img
                 src={POSTER_SRC}
@@ -194,7 +238,7 @@ export function AobingHero() {
             ) : (
               <video
                 ref={videoRef}
-                className="absolute inset-0 size-full object-cover"
+                className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                 src={VIDEO_SRC}
                 poster={POSTER_SRC}
                 autoPlay
@@ -212,33 +256,63 @@ export function AobingHero() {
             <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent lg:from-background lg:via-transparent lg:to-background/30" />
             <div className="absolute inset-0 hidden bg-gradient-to-r from-background/80 via-transparent to-background/40 lg:block" />
 
-            {/* SHOWCASE tag (home-desktop figure frame) */}
-            <div className="absolute top-4 left-4 hidden items-center gap-2 rounded-full border border-border/40 bg-background/80 px-3 py-1 text-[11px] text-foreground backdrop-blur-md lg:flex">
-              <span className="h-2 w-2 animate-ping rounded-full bg-red-500" />
-              <span className="font-medium">SHOWCASE 360° CINEMATIC</span>
+            {/* CINEMATIC SHOWCASE tag — truthful label without misleading 360 interactive claim */}
+            <div className="absolute top-4 left-4 z-20 hidden items-center gap-2 rounded-full border border-border/40 bg-background/85 px-3 py-1 text-[11px] text-foreground shadow-lg backdrop-blur-md lg:flex">
+              <span className="size-2 rounded-full bg-primary animate-pulse" />
+              <span className="font-semibold tracking-wide uppercase text-[10px]">
+                Cinematic Video Showcase
+              </span>
             </div>
 
-            {/* Spec tag — CHỈ dữ liệu thật từ DB (name/giá/material/size);
-                "Bản giới hạn 200 chiếc" của screen bỏ (không có nguồn dữ liệu) */}
+            {/* Desktop Spec & Interactive CTA Card (visible at bottom, elevated on hover) */}
             {aobing && (
-              <Link
-                to={`/san-pham/${aobing.slug}`}
-                className="absolute inset-x-4 bottom-4 hidden rounded-xl border border-border/50 bg-card/90 p-3.5 backdrop-blur-md transition-colors hover:border-primary/60 lg:block"
-              >
-                <div className="mb-1 flex items-center justify-between gap-3">
-                  <span className="text-xs font-bold text-foreground">{aobing.name}</span>
-                  <span className="text-xs font-bold text-primary">{formatCurrency(aobing.salePrice)}</span>
+              <div className="absolute inset-x-4 bottom-4 z-20 hidden flex-col gap-2.5 rounded-xl border border-border/60 bg-card/90 p-3.5 shadow-2xl backdrop-blur-md transition-all duration-300 lg:flex group-hover:border-primary/60 group-hover:bg-card">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-xs font-bold text-foreground line-clamp-1">{aobing.name}</span>
+                  <div className="flex items-baseline gap-1.5 shrink-0">
+                    <span className="text-xs font-bold text-primary">{formatCurrency(aobing.salePrice)}</span>
+                    {aobing.originalPrice > aobing.salePrice && (
+                      <span className="text-[10px] text-muted-foreground line-through">
+                        {formatCurrency(aobing.originalPrice)}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                  <span>{aobing.material}</span>
+
+                <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+                  <span className="rounded bg-secondary/80 px-1.5 py-0.5 text-[10px] font-medium text-foreground">
+                    {aobing.material}
+                  </span>
                   {aobing.size && (
-                    <>
-                      <span aria-hidden="true">•</span>
-                      <span>{aobing.size}</span>
-                    </>
+                    <span className="rounded bg-secondary/80 px-1.5 py-0.5 text-[10px] font-medium text-foreground">
+                      {aobing.size}
+                    </span>
                   )}
                 </div>
-              </Link>
+
+                {/* Desktop Action Buttons: Mua ngay & Xem chi tiết */}
+                <div className="grid grid-cols-2 gap-2 pt-1 border-t border-border/60">
+                  <Button
+                    size="sm"
+                    onClick={handleBuyNow}
+                    className="min-h-9 text-xs font-bold gap-1.5 shadow-md shadow-primary/20"
+                  >
+                    <ShoppingBag className="size-3.5" />
+                    Mua ngay
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="min-h-9 text-xs font-semibold gap-1.5 border-border hover:border-primary/50"
+                  >
+                    <Link to={ctaHref}>
+                      <Eye className="size-3.5" />
+                      Xem chi tiết
+                    </Link>
+                  </Button>
+                </div>
+              </div>
             )}
           </div>
         </motion.div>

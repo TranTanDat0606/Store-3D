@@ -10,11 +10,9 @@ import {
   Package,
   X,
   ImageOff,
-  ChevronDown,
   Ticket,
   Home,
   Box,
-  LayoutGrid,
   Newspaper,
   Phone,
 } from 'lucide-react'
@@ -32,10 +30,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useDebounce } from '@/hooks/useDebounce'
-import type { Product, Category } from '@/types'
+import type { Product } from '@/types'
 import { formatCurrency, resolveImageUrl } from '@/lib'
 import { Logo } from '@/components/brand/logo'
-import { categoryApi } from '@/services/productApi'
 
 const ORBITRON = { fontFamily: "'Orbitron', sans-serif" }
 
@@ -110,7 +107,6 @@ export function Navbar() {
   const [searchResults, setSearchResults] = useState<Product[]>([])
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [categories, setCategories] = useState<Category[]>([])
   const desktopSearchRef = useRef<HTMLInputElement>(null)
   const hamburgerRef = useRef<HTMLButtonElement>(null)
   const drawerRef = useRef<HTMLDivElement>(null)
@@ -149,20 +145,6 @@ export function Navbar() {
     setSearchParams(params, { replace: true, state: locationState })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch])
-
-  // Dynamic category source (per approved design: "Danh mục (dropdown, lấy từ DB)").
-  useEffect(() => {
-    let cancelled = false
-    categoryApi
-      .all()
-      .then((data) => {
-        if (!cancelled) setCategories(data)
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   // Design Section B: search focus trigger "input.focus() or Ctrl+K".
   useEffect(() => {
@@ -238,7 +220,7 @@ export function Navbar() {
           <Button
             variant="ghost"
             size="icon"
-            className="text-muted-foreground hover:bg-secondary! hover:text-primary! min-h-11 min-w-11 xl:hidden"
+            className="text-muted-foreground hover:bg-secondary! hover:text-primary! min-h-11 min-w-11 lg:hidden"
             ref={hamburgerRef}
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Mở menu"
@@ -249,60 +231,23 @@ export function Navbar() {
 
           <Link to="/" className="flex shrink-0 items-center gap-1.5 sm:gap-3">
             <Logo variant="mark" alt="" className="size-7 sm:size-9" />
-            <span className="flex flex-col gap-1">
+            <span className="flex flex-col gap-0.5">
               <span className="text-primary text-base leading-tight font-black tracking-widest sm:text-xl" style={ORBITRON}>
                 STORE 3D
               </span>
-              <span className="text-muted-foreground hidden text-[10px] font-medium tracking-wider uppercase lg:block">
+              <span className="text-muted-foreground hidden text-[10px] font-medium tracking-wider uppercase xl:block">
                 Mô hình in 3D Resin 8K &amp; FDM
               </span>
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-6 xl:flex">
+          <nav className="hidden items-center gap-5 lg:flex xl:gap-7 ml-4 xl:ml-8">
             <Link to="/" className={desktopLinkClass(isActive('/', true))}>
               Trang chủ
             </Link>
             <Link to="/san-pham" className={desktopLinkClass(isActive('/san-pham', true))}>
               Sản phẩm
             </Link>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className={
-                    desktopLinkClass(searchParams.has('categorySlug')) +
-                    ' flex cursor-pointer items-center gap-1 bg-transparent'
-                  }
-                >
-                  Danh mục
-                  <ChevronDown className="size-4" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-72 rounded-xl border-border bg-popover p-2 shadow-2xl">
-                <Link
-                  to="/san-pham"
-                  className="text-primary hover:bg-secondary flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-semibold"
-                >
-                  Tất cả danh mục
-                  <span aria-hidden="true">→</span>
-                </Link>
-                <div className="bg-border -mx-1 my-1 h-px" />
-                {categories.map((cat) => (
-                  <DropdownMenuItem key={cat._id} asChild className="cursor-pointer rounded-lg hover:bg-secondary">
-                    <Link
-                      to={`/san-pham?categorySlug=${cat.slug}`}
-                      className="flex w-full flex-col items-start gap-0.5 py-1.5"
-                    >
-                      <span className="text-foreground text-sm font-semibold">{cat.name}</span>
-                      {cat.description && (
-                        <span className="text-muted-foreground line-clamp-1 text-xs">{cat.description}</span>
-                      )}
-                    </Link>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
             <Link to="/tin-tuc" className={desktopLinkClass(isActive('/tin-tuc'))}>
               Tin tức
             </Link>
@@ -311,7 +256,7 @@ export function Navbar() {
             </Link>
           </nav>
 
-          <form onSubmit={submitSearch} className="relative ml-auto hidden w-64 md:block xl:w-72">
+          <form onSubmit={submitSearch} className="relative ml-auto hidden w-44 md:block lg:w-56 xl:w-72">
             <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
             <Input
               ref={desktopSearchRef}
@@ -504,7 +449,7 @@ export function Navbar() {
       </header>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-[60] xl:hidden">
+        <div className="fixed inset-0 z-[60] lg:hidden">
           <div
             className="bg-background/60 absolute inset-0 backdrop-blur-sm"
             onClick={closeMobile}
@@ -572,26 +517,6 @@ export function Navbar() {
                 </span>
                 {isActive('/san-pham', true) && <span className="bg-primary size-1.5 rounded-full" />}
               </Link>
-              {categories.length > 0 && (
-                <div className="border-border/40 bg-secondary/40 rounded-xl border p-2.5">
-                  <p className="text-primary border-border/40 flex items-center gap-2.5 border-b pb-2 text-sm font-semibold">
-                    <LayoutGrid className="size-4" />
-                    Danh mục
-                  </p>
-                  <div className="flex flex-col pl-4 pt-2 text-xs">
-                    {categories.map((cat) => (
-                      <Link
-                        key={cat._id}
-                        to={`/san-pham?categorySlug=${cat.slug}`}
-                        onClick={closeMobile}
-                        className="text-muted-foreground hover:text-primary py-1 transition-colors"
-                      >
-                        {cat.name}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
               <Link to="/tin-tuc" onClick={closeMobile} className={mobileLinkClass(isActive('/tin-tuc'))}>
                 <span className="flex items-center gap-2.5">
                   <Newspaper className={isActive('/tin-tuc') ? 'size-4' : 'text-muted-foreground size-4'} />
