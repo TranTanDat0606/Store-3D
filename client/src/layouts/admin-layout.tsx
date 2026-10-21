@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
-import { Box, ChevronLeft, Gamepad2, LayoutDashboard, LogOut, Menu, MessageCircleQuestion, Newspaper, Package, ShoppingCart, Star, Ticket, Users, X } from 'lucide-react'
+import { Box, ChevronLeft, Gamepad2, LayoutDashboard, LogOut, Menu, MessageCircleQuestion, Newspaper, Package, Settings, ShoppingCart, Star, Ticket, Users, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { contactApi } from '@/services'
@@ -18,6 +18,7 @@ const navLinks = [
   { to: '/admin/bai-viet', label: 'Bài viết', icon: Newspaper },
   { to: '/admin/ho-tro', label: 'Hỗ trợ', icon: MessageCircleQuestion },
   { to: '/admin/mini-game', label: 'Mini Game', icon: Gamepad2 },
+  { to: '/admin/cai-dat', label: 'Cài đặt', icon: Settings },
 ]
 
 const PAGE_TITLES: Record<string, string> = {
@@ -31,6 +32,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/admin/bai-viet': 'Bài viết',
   '/admin/ho-tro': 'Hỗ trợ',
   '/admin/mini-game': 'Mini Game',
+  '/admin/cai-dat': 'Cài đặt',
 }
 
 /** Shared nav-link class factory (desktop sidebar + mobile drawer stay identical). */

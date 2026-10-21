@@ -5,6 +5,7 @@ export { rewardApi } from './rewardApi'
 export type { GameStartResponse, GameCompleteResponse, GameReward } from './rewardApi'
 export { addressApi } from './addressApi'
 export { authApi } from './authApi'
+export { settingsApi, type PublicSettings } from './settings'
 import type { ApiResponse, Coupon, CouponPreview, CouponPreviewItem, CouponWithAvailability, EligibleCoupon, Order, OrderStatus, PaginationMeta, PaymentMethod, Wishlist, Review, ReviewEligibility, User, StatsOverview, RevenuePoint, RevenuePeriod, RevenuePeriodResult, BestSellingProduct, OrdersByStatus, News, ContactRequest } from '@/types'
 
 export interface OrderItemInput {

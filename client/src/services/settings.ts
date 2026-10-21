@@ -25,4 +25,10 @@ export const settingsApi = {
     apiClient
       .get<ApiResponse<PublicSettings>>('/settings/public')
       .then((r) => r.data.data ?? {}),
+
+  /** Admin configuration write (PUT /api/settings). */
+  adminUpdate: (data: Partial<PublicSettings>) =>
+    apiClient
+      .put<ApiResponse<PublicSettings>>('/settings', data)
+      .then((r) => r.data.data ?? {}),
 }
