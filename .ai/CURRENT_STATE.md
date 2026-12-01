@@ -281,7 +281,7 @@ All 10 rules verified in `aiChatService.ts`:
 
 - **No critical bugs.** Application is stable.
 - Hidden demo credentials in `client/README.md` — potential security concern if repo is public
-- `store3d.vercel.app` custom domain points to wrong project (needs dashboard fix)
+- Production deployment (verified 2026-12-01): Vercel project `ruby-3d-store` (team `tran-dats-projects-e88531b9`), GitHub repo `TranTanDat0606/Store-3D`, Production Branch `main`, live at https://ruby-3d-store.vercel.app — serverless API at `/api/*` (`api/server.ts`) with MongoDB connected. Preview deployments are Vercel-Authentication protected; Production is public.
 - News page card heights now equalized via flex layout fix
 - Address Book page removed — address management consolidated into Checkout inline edit
 
