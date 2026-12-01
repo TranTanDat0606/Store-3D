@@ -1,3 +1,3 @@
 @echo off
-cd /d C:\Users\Dat\Documents\FPOLY\React\store3D\client
+cd /d "%~dp0client"
 npx vite --host

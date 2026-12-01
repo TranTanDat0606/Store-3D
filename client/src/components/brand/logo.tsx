@@ -19,9 +19,9 @@ interface LogoProps {
   alt?: string
 }
 
-const RUBY_LOGO_1X = '/assets/brand/ruby-dynamic-slash.png'
-const RUBY_LOGO_2X = '/assets/brand/ruby-dynamic-slash-2x.png'
-const RUBY_LOGO_4X = '/assets/brand/ruby-dynamic-slash-4x.png'
+const RUBY_LOGO_1X = '/assets/brand/ruby-logo.png'
+const RUBY_LOGO_2X = '/assets/brand/ruby-logo.png'
+const RUBY_LOGO_4X = '/assets/brand/ruby-logo.png'
 const RUBY_SRCSET = `${RUBY_LOGO_1X} 1x, ${RUBY_LOGO_2X} 2x, ${RUBY_LOGO_4X} 4x`
 
 export function Logo({ variant, className, alt }: LogoProps) {

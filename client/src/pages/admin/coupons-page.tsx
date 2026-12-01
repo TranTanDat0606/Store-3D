@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import {
   Banknote,
   CalendarDays,
-  ChevronRight,
   Copy,
   Lock,
   Percent,
@@ -362,15 +361,8 @@ export default function AdminCouponsPage() {
       {/* Header: breadcrumb + H1 + real count badge + description (screen copy verbatim). */}
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
-          <nav className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-label="Đường dẫn trang">
-            <span>3D RUBY</span>
-            <ChevronRight className="size-3" />
-            <span>Khuyến mãi</span>
-            <ChevronRight className="size-3" />
-            <span className="text-foreground">Quản lý mã giảm giá</span>
-          </nav>
-          <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">Mã giảm giá</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-[26px] leading-tight font-bold tracking-tight text-[#111827] lg:text-[30px]">Mã giảm giá</h1>
             <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-xs font-semibold text-primary">
               {coupons.length} mã
             </span>

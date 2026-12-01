@@ -9,6 +9,11 @@ interface ProductGalleryProps {
   product: Product
 }
 
+/**
+ * Desktop gallery rebuilt from the Figma PDP frame (`26:565`): a 3:2 stage on
+ * a light surface, then a row of captioned thumbnails underneath. Lightbox and
+ * image-selection behaviour are unchanged.
+ */
 export function ProductGallery({ product }: ProductGalleryProps) {
   const [activeImage, setActiveImage] = useState(0)
   const [lightboxOpen, setLightboxOpen] = useState(false)
@@ -18,35 +23,14 @@ export function ProductGallery({ product }: ProductGalleryProps) {
 
   return (
     <>
-      <div className="flex flex-col-reverse gap-4 lg:flex-row">
-        {/* Thumbnail strip */}
-        {images.length > 1 && (
-          <div className="flex gap-2 lg:flex-col">
-            {images.map((img, i) => (
-              <button
-                key={i}
-                onClick={() => setActiveImage(i)}
-                className={cn(
-                  'bg-muted size-16 shrink-0 overflow-hidden rounded-lg border-2 transition-all lg:size-20',
-                  activeImage === i ? 'border-primary' : 'border-transparent opacity-70 hover:opacity-100'
-                )}
-                aria-label={`Xem ảnh ${i + 1}`}
-                aria-current={activeImage === i ? 'true' : undefined}
-              >
-                <img src={resolveImageUrl(img)} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
-              </button>
-            ))}
-          </div>
-        )}
-
+      <div className="flex flex-col gap-4">
         {/* Main image */}
         <div
-          className="bg-muted relative flex flex-1 cursor-zoom-in items-center justify-center overflow-hidden rounded-2xl"
+          className="relative aspect-[3/2] cursor-zoom-in overflow-hidden rounded-xl border border-[#E5E7EB] bg-white"
           onClick={() => setLightboxOpen(true)}
           role="button"
           aria-label="Phóng to ảnh sản phẩm"
         >
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background/10" />
           <img
             src={resolveImageUrl(images[activeImage])}
             alt={product.name}
@@ -55,11 +39,48 @@ export function ProductGallery({ product }: ProductGalleryProps) {
             draggable={false}
           />
           {discountPercent > 0 && (
-            <Badge className="bg-destructive absolute top-4 left-4 z-10 text-foreground">
+            <Badge className="absolute top-4 left-4 z-10 bg-primary text-[12px] font-bold text-white">
               -{discountPercent}%
             </Badge>
           )}
         </div>
+
+        {/* Thumbnails + captions */}
+        {images.length > 1 && (
+          <div className="flex flex-wrap gap-3">
+            {images.map((img, i) => (
+              <div key={i} className="w-[104px]">
+                <button
+                  onClick={() => setActiveImage(i)}
+                  className={cn(
+                    'block h-[74px] w-full overflow-hidden rounded-lg border-2 bg-white transition-colors',
+                    activeImage === i
+                      ? 'border-primary'
+                      : 'border-[#E5E7EB] opacity-80 hover:border-[#D1D5DB] hover:opacity-100',
+                  )}
+                  aria-label={`Xem ảnh ${i + 1}`}
+                  aria-current={activeImage === i ? 'true' : undefined}
+                >
+                  <img
+                    src={resolveImageUrl(img)}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="size-full object-cover"
+                  />
+                </button>
+                <span
+                  className={cn(
+                    'mt-1.5 block text-center text-[11px] leading-4',
+                    activeImage === i ? 'font-semibold text-[#111827]' : 'text-[#6B7280]',
+                  )}
+                >
+                  Ảnh {i + 1}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <AnimatePresence>

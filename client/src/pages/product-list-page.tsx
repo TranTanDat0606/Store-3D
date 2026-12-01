@@ -32,23 +32,6 @@ const SORT_OPTIONS = [
   { value: 'rating', label: 'Đánh giá cao nhất' },
 ]
 
-/* Material chips per screen (l.352–363). Values stay the real API enum;
-   "Resin 8K Ultra" simplified to "Nhựa Resin" — 8K is a per-product claim the
-   material enum cannot back. */
-const MATERIALS = [
-  { value: 'PLA', label: 'Nhựa PLA Pro' },
-  { value: 'PETG', label: 'Nhựa PETG Siêu Bền' },
-  { value: 'ABS', label: 'Nhựa ABS Chịu Nhiệt' },
-  { value: 'Resin', label: 'Nhựa Resin' },
-] as const
-
-/* Printer tech per screen (l.372–376). Screen's third option
-   "Hybrid Kỹ Thuật Số (Kết hợp)" omitted — no matching API value;
-   "(Nhựa sinh học)" parenthetical dropped (feedstock claim). */
-const PRINTER_TYPES = [
-  { value: 'Resin Printer', label: 'SLA/DLP Siêu Chi Tiết (Resin)' },
-  { value: 'FDM', label: 'FDM Đa Màu Sắc' },
-] as const
 
 /* Plan 3 T5 — empty/search-state copy verbatim from
    `.stitch/designs/plp-search-states.html`: empty panel (l.560–561, 565, 578),
@@ -73,8 +56,13 @@ const SEARCH_SUGGESTIONS = [
 const PRICE_SLIDER_MAX = 20_000_000
 const PRICE_STEP = 50_000
 
-const materialLabel = (value: string) => MATERIALS.find((m) => m.value === value)?.label ?? value
-const printerLabel = (value: string) => PRINTER_TYPES.find((p) => p.value === value)?.label ?? value
+/** Figma PLP quick price tiers (`47:29851`) → existing `minPrice`/`maxPrice`. */
+const PRICE_QUICK_RANGES: { label: string; min: string | null; max: string | null }[] = [
+  { label: 'Dưới 100.000đ', min: null, max: '100000' },
+  { label: '100.000 – 400.000đ', min: '100000', max: '400000' },
+  { label: 'Trên 400.000đ', min: '400000', max: null },
+]
+
 const sliderPercent = (value: number) =>
   Math.min(100, Math.max(0, (value / PRICE_SLIDER_MAX) * 100))
 
@@ -110,15 +98,15 @@ function FilterGroup({
   children: ReactNode
 }) {
   return (
-    <div className="border-t border-border/60 pt-4 first:border-t-0 first:pt-0">
+    <div className="border-t border-[#E5E7EB] pt-5 first:border-t-0 first:pt-0">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={!collapsed}
-        className="mb-3 flex w-full items-center justify-between text-xs font-bold tracking-wider uppercase"
+        className="mb-3 flex w-full items-center justify-between text-[14px] leading-5 font-bold text-[#111827]"
       >
         <span>{title}</span>
-        <ChevronDown className={cn('size-4 text-muted-foreground transition-transform', collapsed && '-rotate-90')} />
+        <ChevronDown className={cn('size-4 text-[#9CA3AF] transition-transform', collapsed && '-rotate-90')} />
       </button>
       {!collapsed && children}
     </div>
@@ -140,7 +128,7 @@ function SearchResultRow({ product }: { product: Product }) {
           <span className="text-muted-foreground text-xs">No image</span>
         )}
         {discountPercent > 0 && (
-          <span className="bg-destructive absolute top-2 left-2 rounded-full px-2 py-0.5 text-xs font-bold text-foreground">
+          <span className="bg-primary text-white absolute top-2 left-2 rounded-full px-2 py-0.5 text-xs font-bold shadow-sm">
             -{discountPercent}%
           </span>
         )}
@@ -187,8 +175,6 @@ export default function ProductListPage() {
   const search = searchParams.get('search') ?? ''
   const categorySlug = searchParams.get('categorySlug') ?? ''
   const featured = searchParams.get('featured') === 'true'
-  const material = searchParams.get('material') ?? ''
-  const printerType = searchParams.get('printerType') ?? ''
   const minPrice = searchParams.get('minPrice') ?? ''
   const maxPrice = searchParams.get('maxPrice') ?? ''
   const minRating = searchParams.get('minRating') ?? ''
@@ -226,12 +212,10 @@ export default function ProductListPage() {
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    const params: Record<string, string | number | boolean> = { page, limit: 12 }
+    const params: Record<string, string | number | boolean> = { page, limit: 20 }
     if (search) params.search = search
     if (categorySlug) params.categorySlug = categorySlug
     if (featured) params.featured = true
-    if (material) params.material = material
-    if (printerType) params.printerType = printerType
     if (minPrice) params.minPrice = Number(minPrice)
     if (maxPrice) params.maxPrice = Number(maxPrice)
     if (minRating) params.minRating = Number(minRating)
@@ -255,7 +239,7 @@ export default function ProductListPage() {
     return () => {
       cancelled = true
     }
-  }, [page, search, categorySlug, featured, material, printerType, minPrice, maxPrice, minRating, sort])
+  }, [page, search, categorySlug, featured, minPrice, maxPrice, minRating, sort])
 
   const updateParams = (updates: Record<string, string | null>, options?: { keepPage?: boolean }) => {
     const params = new URLSearchParams(searchParams)
@@ -271,14 +255,12 @@ export default function ProductListPage() {
     return [
       search,
       categorySlug,
-      material,
-      printerType,
       minPrice,
       maxPrice,
       minRating,
       featured ? 'featured' : '',
     ].filter((v) => v !== '' && v !== undefined).length
-  }, [search, categorySlug, material, printerType, minPrice, maxPrice, minRating, featured])
+  }, [search, categorySlug, minPrice, maxPrice, minRating, featured])
 
   const clearAll = () => setSearchParams({})
 
@@ -308,34 +290,35 @@ export default function ProductListPage() {
   const toggleGroup = (key: string) => setCollapsed((s) => ({ ...s, [key]: !s[key] }))
 
   const filterGroups = (
-    <div className="space-y-6">
-      {/* Filter 1 — screen "Danh mục mô hình" (l.303). Single-select: the API
-          takes one `categorySlug`; counts omitted (no count data in API). */}
-      <FilterGroup title="Danh mục mô hình" collapsed={!!collapsed.category} onToggle={() => toggleGroup('category')}>
-        <div className="space-y-2.5">
-          <label className="group flex cursor-pointer items-center gap-2.5 text-xs">
+    <div className="space-y-5">
+      {/* Filter 1 — Figma PLP sidebar group "Chủ đề" (`47:29851`). Single-select:
+          the API takes one `categorySlug`; counts omitted (no count data in API). */}
+      <FilterGroup title="Chủ đề" collapsed={!!collapsed.category} onToggle={() => toggleGroup('category')}>
+        <div className="space-y-3">
+          <label className="group flex cursor-pointer items-center gap-2.5 text-[13px] leading-5">
             <input
               type="checkbox"
               checked={!categorySlug}
               onChange={() => updateParams({ categorySlug: null })}
-              className="size-3.5 rounded accent-primary"
+              className="size-3.5 rounded-[3px] accent-primary"
             />
-            <span className={cn('transition-colors group-hover:text-primary', !categorySlug ? 'font-medium text-foreground' : 'text-muted-foreground')}>
-              Tất cả
+            <span className={cn('transition-colors group-hover:text-primary', !categorySlug ? 'font-semibold text-[#111827]' : 'text-[#4B5563]')}>
+              Tất cả chủ đề
+              {categories.length > 0 && <span className="ml-1 text-[#9CA3AF]">({categories.length})</span>}
             </span>
           </label>
           {categories.map((cat) => (
-            <label key={cat._id} className="group flex cursor-pointer items-center gap-2.5 text-xs">
+            <label key={cat._id} className="group flex cursor-pointer items-center gap-2.5 text-[13px] leading-5">
               <input
                 type="checkbox"
                 checked={categorySlug === cat.slug}
                 onChange={() => updateParams({ categorySlug: categorySlug === cat.slug ? null : cat.slug })}
-                className="size-3.5 rounded accent-primary"
+                className="size-3.5 rounded-[3px] accent-primary"
               />
               <span
                 className={cn(
                   'transition-colors group-hover:text-primary',
-                  categorySlug === cat.slug ? 'font-medium text-foreground' : 'text-muted-foreground',
+                  categorySlug === cat.slug ? 'font-semibold text-[#111827]' : 'text-[#4B5563]',
                 )}
               >
                 {cat.name}
@@ -345,110 +328,72 @@ export default function ProductListPage() {
         </div>
       </FilterGroup>
 
-      {/* Filter 2 — screen "Vật liệu in chế tác" (l.347), chip toggles. */}
-      <FilterGroup title="Vật liệu in chế tác" collapsed={!!collapsed.material} onToggle={() => toggleGroup('material')}>
-        <div className="flex flex-wrap gap-2">
-          {MATERIALS.map((m) => (
-            <button
-              key={m.value}
-              type="button"
-              onClick={() => updateParams({ material: material === m.value ? null : m.value })}
-              aria-pressed={material === m.value}
-              className={cn(
-                'rounded-lg border px-2.5 py-1.5 text-xs transition-colors min-h-11',
-                material === m.value
-                  ? 'border-primary bg-primary font-semibold text-primary-foreground shadow-sm'
-                  : 'bg-card font-medium text-muted-foreground hover:border-primary/60 hover:text-primary',
-              )}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-      </FilterGroup>
 
-      {/* Filter 3 — screen "Công nghệ in 3D" (l.366), radios + "Tất cả" so the
-          single-value filter stays removable. */}
-      <FilterGroup title="Công nghệ in 3D" collapsed={!!collapsed.printer} onToggle={() => toggleGroup('printer')}>
-        <div className="space-y-2">
-          <label className="group flex cursor-pointer items-center gap-2.5 text-xs">
-            <input
-              type="radio"
-              name="printer_tech"
-              checked={!printerType}
-              onChange={() => updateParams({ printerType: null })}
-              className="size-3.5 accent-primary"
-            />
-            <span className={cn('transition-colors group-hover:text-primary', !printerType ? 'font-medium text-foreground' : 'text-muted-foreground')}>
-              Tất cả
-            </span>
-          </label>
-          {PRINTER_TYPES.map((p) => (
-            <label key={p.value} className="group flex cursor-pointer items-center gap-2.5 text-xs">
-              <input
-                type="radio"
-                name="printer_tech"
-                checked={printerType === p.value}
-                onChange={() => updateParams({ printerType: p.value })}
-                className="size-3.5 accent-primary"
-              />
-              <span
-                className={cn(
-                  'transition-colors group-hover:text-primary',
-                  printerType === p.value ? 'font-medium text-foreground' : 'text-muted-foreground',
-                )}
-              >
-                {p.label}
-              </span>
-            </label>
-          ))}
-        </div>
-      </FilterGroup>
-
-      {/* Filter 4 — screen "Khoảng giá (VNĐ)" (l.384): inputs + dual range
-          slider + explicit "Áp dụng mức giá" commit to the URL. */}
+      {/* Filter 2 — Figma PLP sidebar "Khoảng giá" (`47:29851`): quick tiers
+          wired to the existing URL params, plus the exact range inputs and
+          dual-thumb slider kept from the previous screen. */}
       <FilterGroup title="Khoảng giá (VNĐ)" collapsed={!!collapsed.price} onToggle={() => toggleGroup('price')}>
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            applyPrice()
-          }}
-        >
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label htmlFor="plp-min-price" className="mb-1 block text-[10px] text-muted-foreground">
-                Từ giá
-              </label>
-              <Input
-                id="plp-min-price"
-                type="number"
-                min={0}
-                inputMode="numeric"
-                placeholder="0"
-                value={priceDraft.min || ''}
-                onChange={(e) => setPriceDraft((d) => ({ ...d, min: Number(e.target.value) || 0 }))}
-                onBlur={applyPrice}
-                className="min-h-11 px-2.5 text-xs font-mono"
-              />
-            </div>
-            <div>
-              <label htmlFor="plp-max-price" className="mb-1 block text-[10px] text-muted-foreground">
-                Đến giá
-              </label>
-              <Input
-                id="plp-max-price"
-                type="number"
-                min={0}
-                inputMode="numeric"
-                placeholder="0"
-                value={priceDraft.max || ''}
-                onChange={(e) => setPriceDraft((d) => ({ ...d, max: Number(e.target.value) || 0 }))}
-                onBlur={applyPrice}
-                className="min-h-11 px-2.5 text-xs font-mono"
-              />
-            </div>
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+            {PRICE_QUICK_RANGES.map((range) => {
+              const activeRange = minPrice === (range.min ?? '') && maxPrice === (range.max ?? '')
+              return (
+                <button
+                  key={range.label}
+                  type="button"
+                  onClick={() => updateParams({ minPrice: range.min, maxPrice: range.max })}
+                  className={cn(
+                    'text-[12px] leading-5 transition-colors hover:text-primary',
+                    activeRange ? 'font-semibold text-primary' : 'text-[#6B7280]',
+                  )}
+                >
+                  {range.label}
+                </button>
+              )
+            })}
           </div>
+
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault()
+              applyPrice()
+            }}
+          >
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label htmlFor="plp-min-price" className="mb-1 block text-[11px] text-[#6B7280]">
+                  Từ giá
+                </label>
+                <Input
+                  id="plp-min-price"
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  placeholder="0"
+                  value={priceDraft.min || ''}
+                  onChange={(e) => setPriceDraft((d) => ({ ...d, min: Number(e.target.value) || 0 }))}
+                  onBlur={applyPrice}
+                  className="min-h-10 px-2.5 text-xs font-mono"
+                />
+              </div>
+              <div>
+                <label htmlFor="plp-max-price" className="mb-1 block text-[11px] text-[#6B7280]">
+                  Đến giá
+                </label>
+                <Input
+                  id="plp-max-price"
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  placeholder="0"
+                  value={priceDraft.max || ''}
+                  onChange={(e) => setPriceDraft((d) => ({ ...d, max: Number(e.target.value) || 0 }))}
+                  onBlur={applyPrice}
+                  className="min-h-10 px-2.5 text-xs font-mono"
+                />
+              </div>
+            </div>
 
           {/* Dual-thumb range bar (screen l.398–405). */}
           <div className="relative h-6" data-testid="price-range-slider">
@@ -495,30 +440,33 @@ export default function ProductListPage() {
               )}
             />
           </div>
-
-          <button
-            type="submit"
-            className="border-primary/60 bg-card hover:bg-accent text-primary w-full rounded-lg border py-2 text-xs font-semibold transition-colors active:scale-95 min-h-11"
-          >
-            Áp dụng mức giá
-          </button>
         </form>
+        </div>
       </FilterGroup>
-      {/* Screen group 5 "Tình trạng & Phiên bản" (l.411) omitted: none of its
-          three options (24h stock / custom print / collector edition) has a
-          backing API param or product field — logged as a deviation. */}
+
+      {/* Panel actions (frame `47:29851`): red apply + red clear link. */}
+      <div className="border-t border-[#E5E7EB] pt-5">
+        <button
+          type="button"
+          onClick={applyPrice}
+          className="h-11 w-full rounded-lg bg-primary text-[13px] font-semibold text-white transition-colors hover:bg-primary/90"
+        >
+          Áp dụng bộ lọc
+        </button>
+        <button
+          type="button"
+          onClick={clearAll}
+          className="mt-4 text-[12px] font-semibold text-primary transition-colors hover:underline"
+        >
+          Xóa tất cả bộ lọc
+        </button>
+      </div>
     </div>
   )
 
   const filterHeader = (
-    <div className="flex items-center justify-between border-b border-border/60 pb-4">
-      <span className="flex items-center gap-2 text-base font-bold">
-        <SlidersHorizontal className="size-5 text-primary" />
-        Bộ Lọc Tìm Kiếm
-      </span>
-      <button type="button" onClick={clearAll} className="text-primary text-xs font-medium hover:underline">
-        Đặt lại
-      </button>
+    <div className="border-b border-[#E5E7EB] pb-4">
+      <span className="text-[16px] leading-6 font-bold text-[#111827]">Bộ lọc</span>
     </div>
   )
 
@@ -527,9 +475,24 @@ export default function ProductListPage() {
   } - ${maxPrice ? formatCurrency(Number(maxPrice)) : 'Không giới hạn'}`
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold sm:text-3xl">
+    <div className="mx-auto max-w-[1520px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+      {/* Breadcrumb — frame `47:29851` */}
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-[13px] leading-5">
+        <Link to="/" className="text-[#6B7280] transition-colors hover:text-primary">
+          Trang chủ
+        </Link>
+        <span className="text-[#D1D5DB]">/</span>
+        <Link to="/san-pham" className="text-[#6B7280] transition-colors hover:text-primary">
+          Cửa hàng
+        </Link>
+        <span className="text-[#D1D5DB]">/</span>
+        <span className="text-[#111827]">
+          {search ? `Tìm kiếm: ${search}` : (currentCategory?.name ?? 'Tất cả sản phẩm')}
+        </span>
+      </nav>
+
+      <div className="mt-3">
+        <h1 className="text-[28px] leading-9 font-bold text-[#111827] sm:text-[34px] sm:leading-[42px]">
           {/* Plan 3 T5 — search heading verbatim per plp-search-states l.179–182;
               Plan 3 T3: `featured` = cờ admin-curated (không phải đơn hàng thật) →
               không được ghi nhãn "bán chạy"; best-selling mới là bán chạy. */}
@@ -549,35 +512,32 @@ export default function ProductListPage() {
           ) : bestSelling ? (
             'Sản phẩm bán chạy'
           ) : (
-            'Tất cả sản phẩm'
+            'Khám phá bộ sưu tập'
           )}
         </h1>
-        <p className="text-muted-foreground mt-1">
-          {search && meta ? (
-            /* Screen toolbar l.201: "Hiển thị <n> trên <n> kết quả phù hợp". */
-            <>
-              Hiển thị <span className="text-foreground font-semibold">{products.length}</span> trên{' '}
-              <span className="text-foreground font-semibold">{meta.total}</span> kết quả phù hợp
-            </>
-          ) : meta ? (
-            `${meta.total} sản phẩm`
-          ) : (
-            'Đang tải...'
-          )}
+        <p className="mt-2 text-[14px] leading-6 text-[#6B7280]">
+          Tìm bộ mô hình tiếp theo cho thế giới của bạn.
         </p>
       </div>
 
-      {/* Toolbar card — screen l.229–288: quick search + sort, active chips row */}
-      <div className="bg-card border-border/60 mb-8 flex flex-col gap-4 rounded-xl border p-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="relative min-w-[240px] max-w-md flex-1">
-            <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+      {/* Search bar — frame `47:29851`: full-width field + red submit. Typing
+          still syncs `?search=` through the existing debounced effect; the
+          submit button commits immediately. */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          updateParams({ search: searchInput.trim() || null })
+        }}
+        className="mt-6 flex flex-col gap-3 sm:flex-row"
+      >
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-[#9CA3AF]" />
             <Input
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Lọc nhanh theo tên mô hình, mã sản phẩm..."
-              aria-label="Lọc nhanh theo tên mô hình, mã sản phẩm"
-              className="pl-9 pr-9"
+              placeholder="Tìm tên sản phẩm, chủ đề hoặc mã sản phẩm"
+              aria-label="Tìm tên sản phẩm, chủ đề hoặc mã sản phẩm"
+              className="h-12 rounded-lg border-[#E5E7EB] bg-white pr-10 pl-11 text-[14px]"
             />
             {searchInput && (
               <div className="absolute top-1/2 right-3 -translate-y-1/2">
@@ -596,10 +556,38 @@ export default function ProductListPage() {
             )}
           </div>
 
-          <div className="ml-auto flex items-center gap-3">
-            <span className="text-muted-foreground hidden text-xs sm:inline">Sắp xếp:</span>
+        <button
+          type="submit"
+          className="h-12 shrink-0 rounded-lg bg-primary px-8 text-[14px] font-semibold text-white transition-colors hover:bg-primary/90"
+        >
+          Tìm kiếm
+        </button>
+      </form>
+
+      <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+        {/* Sidebar — frame `47:29851`: sticky white filter panel. */}
+        <aside className="hidden lg:sticky lg:top-24 lg:block">
+          <div className="space-y-5 rounded-xl border border-[#E5E7EB] bg-white p-5">
+            {filterHeader}
+            {filterGroups}
+          </div>
+        </aside>
+
+        {/* Results */}
+        <section className="min-w-0">
+          {/* Result summary (left) + sort (right) — frame `47:29851`. */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[13px] leading-5">
+              <span className="font-semibold text-[#111827]">{meta?.total ?? products.length} sản phẩm</span>
+              <span className="text-[#6B7280]">
+                {' · '}
+                {search ? `Kết quả cho “${search}”` : (currentCategory?.name ?? 'Tất cả chủ đề')}
+              </span>
+            </p>
+
+            <div className="flex items-center gap-3">
             <Select value={sort} onValueChange={(v) => updateParams({ sort: v })}>
-              <SelectTrigger className="w-[190px]" aria-label="Sắp xếp">
+              <SelectTrigger className="h-10 w-[190px] rounded-lg border-[#E5E7EB] text-[13px]" aria-label="Sắp xếp">
                 <SelectValue placeholder="Sắp xếp" />
               </SelectTrigger>
               <SelectContent>
@@ -611,7 +599,7 @@ export default function ProductListPage() {
               </SelectContent>
             </Select>
 
-            {/* Mobile filter drawer (screen is desktop-only; sidebar collapses
+            {/* Mobile filter drawer (no mobile PLP frame; sidebar collapses
                 below lg into the existing Sheet overlay pattern). */}
             <Sheet>
               <SheetTrigger asChild>
@@ -624,39 +612,25 @@ export default function ProductListPage() {
                 <SheetHeader>
                   <SheetTitle className="flex items-center gap-2">
                     <SlidersHorizontal className="size-4 text-primary" />
-                    Bộ Lọc Tìm Kiếm
+                    Bộ lọc
                   </SheetTitle>
                 </SheetHeader>
-                <div className="flex justify-end px-4">
-                  <button type="button" onClick={clearAll} className="text-primary text-xs font-medium hover:underline">
-                    Đặt lại
-                  </button>
-                </div>
                 <div className="flex-1 overflow-y-auto px-4 pb-6">{filterGroups}</div>
               </SheetContent>
             </Sheet>
+            </div>
           </div>
-        </div>
 
-        {/* Active filter chips — labels verbatim per screen (l.271–286). */}
-        {activeFilters > 0 && (
-          <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3 text-xs">
-            <span className="text-muted-foreground mr-1 font-medium">Bộ lọc đang bật:</span>
+          {/* Active filter chips (kept — they surface the real URL state). */}
+          {activeFilters > 0 && (
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+              <span className="mr-1 font-medium text-[#6B7280]">Bộ lọc đang bật:</span>
             {search && <FilterChip label={`Tìm kiếm: ${search}`} onRemove={() => updateParams({ search: null })} />}
             {featured && <FilterChip label="Nổi bật" onRemove={() => updateParams({ featured: null })} />}
             {categorySlug && (
               <FilterChip
                 label={`Danh mục: ${currentCategory?.name ?? categorySlug}`}
                 onRemove={() => updateParams({ categorySlug: null })}
-              />
-            )}
-            {material && (
-              <FilterChip label={`Vật liệu: ${materialLabel(material)}`} onRemove={() => updateParams({ material: null })} />
-            )}
-            {printerType && (
-              <FilterChip
-                label={`Công nghệ in 3D: ${printerLabel(printerType)}`}
-                onRemove={() => updateParams({ printerType: null })}
               />
             )}
             {(minPrice || maxPrice) && (
@@ -674,27 +648,19 @@ export default function ProductListPage() {
             <button
               type="button"
               onClick={clearAll}
-              className="text-muted-foreground hover:text-primary underline ml-2 font-medium transition-colors"
+              className="ml-2 font-medium text-[#6B7280] underline transition-colors hover:text-primary"
             >
               Xóa tất cả bộ lọc
             </button>
-          </div>
-        )}
-      </div>
+            </div>
+          )}
 
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-4">
-        {/* Sidebar (desktop) — screen l.290–294: sticky, 1 of 4 columns. */}
-        <aside className="bg-card hidden lg:col-span-1 lg:block">
-          <div className="sticky top-24 space-y-6 rounded-xl border border-border/60 p-5">
-            {filterHeader}
-            {filterGroups}
-          </div>
-        </aside>
-
-        {/* Results */}
-        <section className="lg:col-span-3">
+          <div className="mt-5">
           {loading ? (
-            <ProductGridSkeleton count={12} />
+            <ProductGridSkeleton
+              count={10}
+              className="md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+            />
           ) : products.length === 0 ? (
             /* Plan 3 T5 — screen empty panel (l.552–582). Search vs filtered
                mismatch share the screen's single copy variant; the suggestion
@@ -739,14 +705,24 @@ export default function ProductListPage() {
                   ))}
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4 xl:gap-5 2xl:grid-cols-5">
                   {products.map((product, i) => (
-                    <ProductCard key={product._id} product={product} index={i} rank={bestSelling && i < 3 ? (i + 1) as 1 | 2 | 3 : undefined} />
+                    <ProductCard key={product._id} product={product} index={i} variant="tile" />
                   ))}
                 </div>
               )}
-              {meta && <Pagination meta={meta} onPageChange={(p) => updateParams({ page: String(p) }, { keepPage: true })} />}
             </>
+          )}
+          </div>
+
+          {meta && (
+            <Pagination
+              meta={meta}
+              onPageChange={(p) => updateParams({ page: String(p) }, { keepPage: true })}
+              summary={`Hiển thị ${
+                meta.total === 0 ? 0 : (meta.page - 1) * meta.limit + 1
+              }-${Math.min(meta.page * meta.limit, meta.total)} trên ${meta.total} sản phẩm`}
+            />
           )}
         </section>
       </div>

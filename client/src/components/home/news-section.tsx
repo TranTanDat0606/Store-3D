@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, ChevronRight, CalendarDays, Layers } from 'lucide-react'
+import { ArrowRight, CalendarDays, ImageOff } from 'lucide-react'
 import type { News } from '@/types'
 import { formatDate, resolveImageUrl } from '@/lib'
 
@@ -8,71 +8,74 @@ interface NewsSectionProps {
 }
 
 /**
- * "Góc 3D & Tin tức sáng tạo" theo màn hình `home-*` (Plan 3 T2).
+ * "Tin tức" — a magazine layout driven by the real `GET /api/news` feed
+ * (newest first): one large featured article beside four compact rows on
+ * desktop, and the featured article stacked above the rows on mobile.
  *
- * Data thật: `GET /api/news` (newsService.list — chỉ bài published, sắp xếp
- * `-publishedAt -createdAt`). Category badge hiển thị đúng category từ DB;
- * ngày hiển thị đúng publishedAt/createdAt.
- *
- * Deviations có chủ đích (không bịa dữ liệu):
- * - "5 phút đọc" BỊ BỎ: News model không có read-time/word-count.
- * - Bài thứ 3 ẩn trên mobile (screen mobile chỉ show 2 post) — vẫn truy cập
- *   được qua "Tất cả bài viết".
+ * `articles[0]` (latest / featured) is never repeated in the small list, and
+ * the section adapts when fewer than five posts exist — no placeholder cards
+ * are ever rendered.
  */
 export function NewsSection({ articles }: NewsSectionProps) {
   if (articles.length === 0) return null
 
-  const shown = articles.slice(0, 3)
+  const [featured, ...rest] = articles
+  const smallArticles = rest.slice(0, 4)
 
   return (
-    <section className="border-b border-foreground/5 py-16">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        {/* Header */}
-        <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <section className="pb-16 lg:pb-20" aria-labelledby="home-news-title">
+      <div className="mx-auto max-w-[1520px] px-4 sm:px-6 lg:px-10">
+        <div className="mb-7 flex items-end justify-between gap-6">
           <div>
-            <div className="mb-1 hidden text-xs font-bold tracking-widest text-secondary uppercase sm:block">
-              KIẾN THỨC &amp; XU HƯỚNG
-            </div>
-            <h2 className="text-2xl font-extrabold tracking-tight text-foreground md:text-3xl">
-              Góc 3D &amp; Tin tức sáng tạo
+            <h2
+              id="home-news-title"
+              className="text-[24px] font-extrabold tracking-tight text-[#111827] lg:text-[30px]"
+            >
+              Tin tức
             </h2>
-            <p className="mt-1 text-[11px] text-muted-foreground sm:hidden">
-              Kiến thức công nghệ &amp; hậu trường chế tác
+            <p className="mt-1 text-[13px] text-gray-500">
+              Những câu chuyện mới nhất từ vũ trụ mô hình
             </p>
           </div>
           <Link
             to="/tin-tuc"
-            className="group flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+            className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-primary transition-colors hover:text-primary/80"
           >
-            <span>Tất cả bài viết</span>
-            <ChevronRight className="size-4 transition-transform group-hover:translate-x-1" />
+            Xem tất cả
+            <ArrowRight className="size-3.5" />
           </Link>
         </div>
 
-        {/* Cards: 1 cột mobile (bài 3 ẩn), 3 cột md+ */}
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {shown.map((article, i) => (
-            <NewsCard key={article._id} article={article} hiddenOnMobile={i === 2} />
-          ))}
-        </div>
+        {smallArticles.length === 0 ? (
+          <div className="max-w-3xl">
+            <FeaturedArticle article={featured} />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <FeaturedArticle article={featured} />
+            <div className="flex flex-col gap-4">
+              {smallArticles.map((article) => (
+                <NewsRow key={article._id} article={article} />
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   )
 }
 
-function NewsCard({ article, hiddenOnMobile }: { article: News; hiddenOnMobile: boolean }) {
+function FeaturedArticle({ article }: { article: News }) {
   const published = article.publishedAt ?? article.createdAt
 
   return (
-    <article
-      className={`group relative flex flex-col overflow-hidden rounded-2xl border border-foreground/10 bg-card/50 transition-all hover:border-primary/40 ${
-        hiddenOnMobile ? 'hidden md:flex' : ''
-      }`}
-    >
-      <div className="relative aspect-video w-full overflow-hidden bg-muted/40">
-        <div className="absolute inset-0 flex items-center justify-center">
-          <Layers className="size-8 text-muted-foreground" />
-        </div>
+    <article className="group flex h-full flex-col">
+      <Link
+        to={`/tin-tuc/${article.slug}`}
+        className="relative block aspect-square overflow-hidden rounded-xl bg-[#F4F5F7]"
+        aria-label={article.title}
+        tabIndex={-1}
+      >
         {article.thumbnail ? (
           <img
             src={resolveImageUrl(article.thumbnail)}
@@ -82,37 +85,89 @@ function NewsCard({ article, hiddenOnMobile }: { article: News; hiddenOnMobile: 
             onError={(e) => {
               e.currentTarget.style.display = 'none'
             }}
-            className="relative size-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
-        ) : null}
-        {article.category && (
-          <span className="absolute top-3 left-3 rounded-md border border-primary/30 bg-background/85 px-2.5 py-1 text-[11px] font-semibold text-secondary backdrop-blur">
-            {article.category}
+        ) : (
+          <span className="flex size-full items-center justify-center text-gray-300">
+            <ImageOff className="size-10" />
           </span>
         )}
-      </div>
+      </Link>
 
-      <div className="flex flex-1 flex-col justify-between p-5">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
-            <CalendarDays className="size-3" />
-            <span>{formatDate(published)}</span>
-          </div>
-          <h3 className="line-clamp-2 text-base font-bold text-foreground transition-colors group-hover:text-primary">
-            <Link to={`/tin-tuc/${article.slug}`} className="after:absolute after:inset-0 after:content-['']">
-              {article.title}
-            </Link>
-          </h3>
-          {article.excerpt && (
-            <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-              {article.excerpt}
-            </p>
-          )}
+      <div className="mt-4 flex flex-col">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500">
+          <span className="font-semibold tracking-[0.12em] text-primary uppercase">
+            {article.category || 'Tin tức'}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <CalendarDays className="size-3.5" />
+            {formatDate(published)}
+          </span>
         </div>
-        <div className="mt-4 flex items-center gap-1 border-t border-foreground/5 pt-4 text-xs font-semibold text-primary">
-          <span>Đọc tiếp</span>
-          <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-1" />
-        </div>
+
+        <h3 className="mt-2 line-clamp-2 text-[20px] leading-snug font-bold text-[#111827] lg:text-[23px]">
+          <Link to={`/tin-tuc/${article.slug}`} className="transition-colors hover:text-primary">
+            {article.title}
+          </Link>
+        </h3>
+
+        {article.excerpt && (
+          <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-gray-500">
+            {article.excerpt}
+          </p>
+        )}
+      </div>
+    </article>
+  )
+}
+
+function NewsRow({ article }: { article: News }) {
+  const published = article.publishedAt ?? article.createdAt
+
+  return (
+    <article className="group flex flex-1 items-center gap-4 rounded-xl border border-[#E5E7EB] bg-white p-3 transition-shadow duration-300 hover:shadow-[0_10px_30px_rgba(17,24,39,0.08)]">
+      <Link
+        to={`/tin-tuc/${article.slug}`}
+        className="relative block aspect-square w-24 shrink-0 overflow-hidden rounded-lg bg-[#F4F5F7] sm:w-32"
+        aria-label={article.title}
+        tabIndex={-1}
+      >
+        {article.thumbnail ? (
+          <img
+            src={resolveImageUrl(article.thumbnail)}
+            alt={article.title}
+            loading="lazy"
+            decoding="async"
+            onError={(e) => {
+              e.currentTarget.style.display = 'none'
+            }}
+            className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <span className="flex size-full items-center justify-center text-gray-300">
+            <ImageOff className="size-6" />
+          </span>
+        )}
+      </Link>
+
+      <div className="flex min-w-0 flex-1 flex-col justify-center">
+        <span className="line-clamp-1 text-[10px] font-semibold tracking-[0.12em] text-primary uppercase">
+          {article.category || 'Tin tức'}
+        </span>
+        <h3 className="mt-1 line-clamp-2 text-[14px] leading-snug font-bold text-[#111827] sm:text-[15px]">
+          <Link to={`/tin-tuc/${article.slug}`} className="transition-colors hover:text-primary">
+            {article.title}
+          </Link>
+        </h3>
+        {article.excerpt && (
+          <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-gray-500">
+            {article.excerpt}
+          </p>
+        )}
+        <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-gray-500">
+          <CalendarDays className="size-3.5" />
+          {formatDate(published)}
+        </span>
       </div>
     </article>
   )

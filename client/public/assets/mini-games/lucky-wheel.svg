@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Minh họa vòng quay may mắn">
+  <defs>
+    <linearGradient id="lw-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B0D12"/>
+      <stop offset="1" stop-color="#1F2937"/>
+    </linearGradient>
+    <radialGradient id="lw-glow" cx="50%" cy="45%" r="60%">
+      <stop offset="0" stop-color="#EF4444" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#EF4444" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="lw-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#F9FAFB" stroke-opacity=".06"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="360" fill="url(#lw-bg)"/>
+  <rect width="640" height="360" fill="url(#lw-grid)"/>
+  <rect width="640" height="360" fill="url(#lw-glow)"/>
+
+  <circle cx="320" cy="186" r="128" fill="#0F172A" stroke="#F59E0B" stroke-width="6"/>
+  <path d="M320 186 L320 58 A128 128 0 0 1 430.85 122 Z" fill="#DC2626"/>
+  <path d="M320 186 L430.85 122 A128 128 0 0 1 430.85 250 Z" fill="#7F1D1D"/>
+  <path d="M320 186 L430.85 250 A128 128 0 0 1 320 314 Z" fill="#DC2626"/>
+  <path d="M320 186 L320 314 A128 128 0 0 1 209.15 250 Z" fill="#7F1D1D"/>
+  <path d="M320 186 L209.15 250 A128 128 0 0 1 209.15 122 Z" fill="#DC2626"/>
+  <path d="M320 186 L209.15 122 A128 128 0 0 1 320 58 Z" fill="#7F1D1D"/>
+  <circle cx="320" cy="186" r="128" fill="none" stroke="#F9FAFB" stroke-opacity=".18" stroke-width="2"/>
+  <g fill="#F9FAFB" fill-opacity=".85">
+    <circle cx="320" cy="74" r="4"/>
+    <circle cx="417" cy="130" r="4"/>
+    <circle cx="417" cy="242" r="4"/>
+    <circle cx="320" cy="298" r="4"/>
+    <circle cx="223" cy="242" r="4"/>
+    <circle cx="223" cy="130" r="4"/>
+  </g>
+
+  <path d="M320 38 L298 84 L342 84 Z" fill="#F59E0B"/>
+  <circle cx="320" cy="186" r="30" fill="#F59E0B" stroke="#7C2D12" stroke-width="4"/>
+  <path d="M320 168 L325.9 180.2 L339.4 182.1 L329.6 191.5 L332.1 205 L320 198.6 L307.9 205 L310.4 191.5 L300.6 182.1 L314.1 180.2 Z" fill="#7C2D12"/>
+
+  <g fill="#F59E0B" fill-opacity=".9">
+    <path d="M96 96 l5 12 12 5 -12 5 -5 12 -5 -12 -12 -5 12 -5 Z"/>
+    <path d="M544 244 l4 9 9 4 -9 4 -4 9 -4 -9 -9 -4 9 -4 Z"/>
+  </g>
+  <g fill="#F9FAFB" fill-opacity=".35">
+    <circle cx="116" cy="262" r="5"/>
+    <circle cx="528" cy="104" r="6"/>
+  </g>
+</svg>

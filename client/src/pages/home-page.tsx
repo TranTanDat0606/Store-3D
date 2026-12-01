@@ -1,56 +1,42 @@
 import { useEffect, useState } from 'react'
-import { productApi, categoryApi, newsApi } from '@/services'
-import { AobingHero } from '@/components/home/aobing-hero'
-import { FlashSaleSection } from '@/components/home/flash-sale-section'
-import { CategoriesSection } from '@/components/home/categories-section'
+import { categoryApi, newsApi } from '@/services'
+import { HeroSection } from '@/components/home/hero-section'
 import { BestSellersSection } from '@/components/home/best-sellers-section'
+import { CategoriesSection } from '@/components/home/categories-section'
+import { ProductsSection } from '@/components/home/products-section'
 import { NewsSection } from '@/components/home/news-section'
-import { CtaBand } from '@/components/home/cta-band'
+import { ContactSection } from '@/components/home/contact-section'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import type { Category, News, Product } from '@/types'
+import type { Category, News } from '@/types'
 
 /**
- * Home theo bộ màn hình `home-desktop|tablet|mobile` (Plan 3 T2).
+ * Home page — section order requested for this redesign:
+ * 1. Banner (HeroSection)
+ * 2. Hot Sale (best-selling products)
+ * 3. Khám phá theo chủ đề (categories)
+ * 4. Sản phẩm (real product shelf)
+ * 5. Tin tức (latest published news)
+ * 6. Liên hệ (CTA to `/lien-he`)
+ * 7. Footer (rendered by the shared layout)
  *
- * Section order (non-hero): Flash sale → Danh mục nổi bật → Sản phẩm bán chạy
- * nhất → Góc 3D & Tin tức sáng tạo → CTA band.
- *
- * Data sources (label/API truth):
- * - Flash sale  → productApi.list(sort=discount)   (giảm giá sâu nhất — THẬT)
- * - Categories  → categoryApi.all()                 (productCount thật)
- * - Best sellers→ productApi.list(sort=best-selling)(aggregate đã bán — THẬT;
- *                 KHÔNG dùng featured để ghi nhãn "bán chạy")
- * - News        → newsApi.list(limit=3)             (bài published mới nhất)
- * - CTA hotline → usePublicSettings (hide-on-absent)
- *
- * Stats block: KHÔNG tồn tại trên home hiện tại (T3 sẽ xác nhận grep).
+ * The previous "Xây dựng thiên hà" intro (`HomeIntro`) is no longer rendered.
  */
 export default function HomePage() {
   useDocumentTitle('Mô hình in 3D')
-  const [flashSale, setFlashSale] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [news, setNews] = useState<News[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let cancelled = false
-    void Promise.all([
-      productApi.list({ sort: 'discount', status: 'active', limit: 4 }),
-      categoryApi.all(),
-      newsApi.list({ limit: 3 }),
-    ])
-      .then(([discountResult, cats, newsResult]) => {
+    void Promise.all([categoryApi.all(), newsApi.list({ limit: 5 })])
+      .then(([cats, newsResult]) => {
         if (cancelled) return
-        setFlashSale(
-          (Array.isArray(discountResult?.data) ? discountResult.data : []).filter(
-            (p) => p.originalPrice > p.salePrice,
-          ),
-        )
         setCategories(Array.isArray(cats) ? cats : [])
         setNews(Array.isArray(newsResult?.data) ? newsResult.data : [])
       })
       .catch(() => {
-        // lỗi → section tương ứng tự ẩn/empty state, không crash
+        // Each section hides itself when its data is unavailable — no crash.
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -62,23 +48,14 @@ export default function HomePage() {
 
   return (
     <div>
-      {/* Hero - AO BING cinematic (Plan 3 T1 — không đụng tới ở T2) */}
-      <AobingHero />
-
-      {/* Flash sale — sản phẩm giảm giá sâu nhất (sort=discount) */}
-      <FlashSaleSection products={flashSale} />
-
-      {/* Danh mục nổi bật — categoryApi.all() */}
+      <HeroSection />
+      <div className="pt-12 lg:pt-14">
+        <BestSellersSection categories={categories} />
+      </div>
       <CategoriesSection categories={categories} />
-
-      {/* Sản phẩm bán chạy nhất — sort=best-selling (aggregate đơn hàng thật) */}
-      <BestSellersSection categories={categories} />
-
-      {/* Góc 3D & Tin tức sáng tạo — /api/news (published) */}
+      <ProductsSection />
       {!loading && <NewsSection articles={news} />}
-
-      {/* CTA band — hotline settings-driven */}
-      <CtaBand />
+      <ContactSection />
     </div>
   )
 }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { ArrowRight, Lock, Mail, MapPin, Phone, Save, User as UserIcon } from 'lucide-react'
+import { ArrowRight, Lock, Save } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { authApi } from '@/services/authApi'
 import { useAuth } from '@/contexts/AuthContext'
@@ -89,47 +89,16 @@ export default function ProfilePage() {
   }
 
   const initial = user?.fullname?.trim().charAt(0)?.toUpperCase() ?? '?'
-  const fieldIcon = 'text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2'
 
   return (
     <div className="flex flex-col gap-6">
-      {/* ================= PAGE HEADER ================= */}
-      <div className="border-border bg-card rounded-xl border p-5 shadow-sm sm:p-6">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <h1 className="text-foreground text-2xl font-extrabold tracking-tight sm:text-3xl">
-              Hồ sơ cá nhân &amp; Tài khoản
-            </h1>
-            <p className="text-muted-foreground mt-1.5 max-w-2xl text-xs sm:text-sm">
-              Quản lý thông tin định danh và địa chỉ giao nhận mô hình in 3D mặc định của bạn.
-            </p>
-          </div>
-          <span className="border-border bg-muted inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold">
-            <span
-              className={
-                user?.active ? 'bg-success h-2 w-2 animate-pulse rounded-full' : 'bg-destructive h-2 w-2 rounded-full'
-              }
-            />
-            {user?.active ? 'Tài khoản hoạt động' : 'Tài khoản bị khóa'}
-          </span>
-        </div>
-      </div>
-
       {/* ================= PROFILE INFORMATION CARD ================= */}
-      <div className="border-border bg-card rounded-xl border p-5 shadow-md sm:p-6">
-        <div className="mb-6 flex items-center gap-2.5 border-b border-border/60 pb-4">
-          <div className="bg-muted text-primary flex size-8 items-center justify-center rounded-lg">
-            <UserIcon className="size-4" />
-          </div>
-          <div>
-            <h2 className="text-foreground text-base font-bold">Thông tin tài khoản</h2>
-            <p className="text-muted-foreground text-xs">Dữ liệu định danh trên hoá đơn và giao hàng</p>
-          </div>
-        </div>
+      <div className="rounded-xl border border-[#E5E7EB] bg-white p-6 sm:p-7">
+        <h2 className="text-[16px] leading-6 font-bold text-[#111827]">Thông tin cá nhân</h2>
 
-        {/* Avatar (real) — upload actions omitted, see file header */}
-        <div className="border-border/60 bg-muted/40 mb-6 flex items-center gap-5 rounded-xl border p-4">
-          <div className="border-primary/70 relative size-20 shrink-0 overflow-hidden rounded-full border-2 shadow-md sm:size-24">
+        {/* Real avatar display (upload actions omitted, see file header) */}
+        <div className="mt-5 flex items-center gap-4">
+          <div className="relative size-16 shrink-0 overflow-hidden rounded-full border border-[#E5E7EB]">
             {user?.avatar ? (
               <img
                 src={resolveImageUrl(user.avatar)}
@@ -139,124 +108,140 @@ export default function ProfilePage() {
                 decoding="async"
               />
             ) : (
-              <div className="bg-muted text-primary flex size-full items-center justify-center text-2xl font-bold">
+              <div className="bg-primary/10 text-primary flex size-full items-center justify-center text-xl font-bold">
                 {initial}
               </div>
             )}
           </div>
           <div className="min-w-0">
-            <p className="text-foreground text-sm font-bold">Ảnh đại diện</p>
-            <p className="text-muted-foreground mt-1 text-xs">
+            <p className="text-[14px] font-semibold text-[#111827]">Ảnh đại diện</p>
+            <p className="mt-0.5 text-[12px] leading-5 text-[#6B7280]">
               Hồ sơ hiển thị theo ảnh đại diện của tài khoản.
             </p>
           </div>
         </div>
 
         {error && (
-          <Alert variant="destructive" className="mb-6">
+          <Alert variant="destructive" className="mt-6">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
 
         {/* ================= FORM (payload byte-preserved) ================= */}
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="fullname"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    Họ và tên <span className="text-primary">*</span>
-                  </FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <UserIcon className={fieldIcon} aria-hidden />
-                      <Input className="pl-9" placeholder="Nguyễn Văn A" {...field} />
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <form onSubmit={form.handleSubmit(onSubmit)} className="mt-6">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <FormField
+                control={form.control}
+                name="fullname"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[13px] font-semibold text-[#111827]">
+                      Họ và tên <span className="text-primary">*</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        className="h-11 rounded-lg border-[#E5E7EB] bg-white px-4 text-[14px]"
+                        placeholder="Nguyễn Văn A"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage className="text-[12px]" />
+                  </FormItem>
+                )}
+              />
 
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    Địa chỉ email <span className="text-primary">*</span>
-                  </FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <Mail className={fieldIcon} aria-hidden />
-                      <Input type="email" className="pl-9" placeholder="khach@3druby.vn" {...field} />
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[13px] font-semibold text-[#111827]">
+                      Địa chỉ email <span className="text-primary">*</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        type="email"
+                        className="h-11 rounded-lg border-[#E5E7EB] bg-white px-4 text-[14px]"
+                        placeholder="khach@3druby.vn"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage className="text-[12px]" />
+                  </FormItem>
+                )}
+              />
 
-            <FormField
-              control={form.control}
-              name="phone"
-              render={({ field }) => (
-                <FormItem>
-                  {/* Deviation (logged): screen marks phone required (*); the existing zod
-                      schema keeps it optional (server accepts empty) → no asterisk shown. */}
-                  <FormLabel>Số điện thoại</FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <Phone className={fieldIcon} aria-hidden />
-                      <Input type="tel" className="pl-9" placeholder="0901 234 567" {...field} />
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+              <FormField
+                control={form.control}
+                name="phone"
+                render={({ field }) => (
+                  <FormItem>
+                    {/* Deviation (logged): screen marks phone required (*); the existing zod
+                        schema keeps it optional (server accepts empty) → no asterisk shown. */}
+                    <FormLabel className="text-[13px] font-semibold text-[#111827]">
+                      Số điện thoại
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        type="tel"
+                        className="h-11 rounded-lg border-[#E5E7EB] bg-white px-4 text-[14px]"
+                        placeholder="0901 234 567"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage className="text-[12px]" />
+                  </FormItem>
+                )}
+              />
 
-            <FormField
-              control={form.control}
-              name="address"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Địa chỉ</FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <MapPin className={fieldIcon} aria-hidden />
-                      <Input className="pl-9" placeholder="123 Nguyễn Trãi, Hà Nội" {...field} />
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+              <FormField
+                control={form.control}
+                name="address"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[13px] font-semibold text-[#111827]">
+                      Địa chỉ nhận hàng
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        className="h-11 rounded-lg border-[#E5E7EB] bg-white px-4 text-[14px]"
+                        placeholder="123 Nguyễn Trãi, Hà Nội"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage className="text-[12px]" />
+                  </FormItem>
+                )}
+              />
+            </div>
 
-            <div className="flex flex-wrap items-center gap-3 border-t border-border/60 pt-5">
+            <p className="mt-4 text-[12px] leading-5 text-[#6B7280]">
+              Email được dùng để đăng nhập và nhận thông tin đơn hàng.
+            </p>
+
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <Button
                 type="submit"
                 disabled={submitting}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 min-h-11 flex-1 sm:flex-none"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 h-11 rounded-lg px-6 text-[14px] font-semibold"
               >
                 {submitting ? (
                   <span className="flex items-center gap-2">
-                    <span className="size-4 animate-spin rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground" />
+                    <span className="border-primary-foreground/30 border-t-primary-foreground size-4 animate-spin rounded-full border-2" />
                     Đang lưu...
                   </span>
                 ) : (
                   <>
                     <Save className="size-4" />
-                    Lưu thay đổi
+                    Lưu thông tin
                   </>
                 )}
               </Button>
               <Button
                 type="button"
-                variant="ghost"
-                className="min-h-11"
+                variant="outline"
+                className="h-11 rounded-lg border-[#E5E7EB] px-6 text-[14px] font-semibold"
                 onClick={() => form.reset()}
                 disabled={submitting}
               >
@@ -268,15 +253,15 @@ export default function ProfilePage() {
       </div>
 
       {/* ================= CHANGE PASSWORD LINK CARD ================= */}
-      <div className="border-border bg-card rounded-xl border p-5 shadow-sm transition-all hover:border-muted-foreground/40 sm:p-6">
+      <div className="rounded-xl border border-[#E5E7EB] bg-white p-6 sm:p-7">
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3.5">
-            <div className="border-border/60 bg-muted text-primary mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl border">
+            <div className="bg-primary/10 text-primary mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg">
               <Lock className="size-5" />
             </div>
             <div>
-              <h3 className="text-foreground text-base font-bold">Đổi mật khẩu tài khoản</h3>
-              <p className="text-muted-foreground mt-1 max-w-2xl text-xs leading-relaxed sm:text-sm">
+              <h3 className="text-[14px] font-bold text-[#111827]">Đổi mật khẩu tài khoản</h3>
+              <p className="mt-1 max-w-2xl text-[12px] leading-5 text-[#6B7280]">
                 Bạn nên sử dụng mật khẩu mạnh gồm chữ hoa, chữ thường, số và ký tự đặc biệt để bảo vệ
                 tài khoản cũng như bộ sưu tập mô hình 3D.
               </p>
@@ -284,9 +269,9 @@ export default function ProfilePage() {
           </div>
           <Link
             to="/tai-khoan/mat-khau"
-            className="border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-4 py-2 text-xs font-bold transition-colors"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-[#E5E7EB] px-4 text-[13px] font-semibold text-[#111827] transition-colors hover:border-primary hover:text-primary"
           >
-            <span>Đi tới trang đổi mật khẩu</span>
+            <span>Đổi mật khẩu</span>
             <ArrowRight className="size-3.5" aria-hidden />
           </Link>
         </div>

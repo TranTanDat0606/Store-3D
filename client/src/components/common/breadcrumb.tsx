@@ -14,7 +14,7 @@ interface BreadcrumbProps {
 
 export function Breadcrumb({ items, className }: BreadcrumbProps) {
   return (
-    <nav aria-label="Breadcrumb" className={cn('flex items-center gap-1.5 text-sm', className)}>
+    <nav aria-label="Breadcrumb" className={cn('flex flex-wrap items-center gap-1.5 text-[13px]', className)}>
       <Link
         to="/"
         className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 transition-colors"

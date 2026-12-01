@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { ContactRequest, ContactStatus } from '../models/ContactRequest';
 import { config } from '../config';
 import { emailService } from './email/email.service';
@@ -12,22 +13,28 @@ const ALLOWED_TRANSITIONS: Record<string, ContactStatus[]> = {
 export interface ContactInput {
   fullname: string;
   email: string;
-  phone: string;
+  phone?: string;
+  category: string;
+  orderCode?: string;
   message: string;
-  subject?: string;
+  subject: string;
   userId?: string;
 }
 
 export class ContactService {
   async submit(data: ContactInput) {
+    const guestAccessToken = crypto.randomBytes(16).toString('hex');
     const contact = await ContactRequest.create({
       userId: data.userId || undefined,
       fullname: data.fullname,
       email: data.email,
-      phone: data.phone,
-      subject: data.subject || 'Liên hệ từ trang web',
+      phone: data.phone || '',
+      category: data.category,
+      orderCode: data.orderCode || '',
+      subject: data.subject,
       message: data.message,
       status: ContactStatus.New,
+      guestAccessToken,
     });
 
     console.log('[Contact Submission]', {
@@ -35,7 +42,10 @@ export class ContactService {
       to: config.supportEmail,
       from: data.email,
       name: data.fullname,
-      phone: data.phone,
+      phone: data.phone || '(không cung cấp)',
+      category: data.category,
+      orderCode: data.orderCode || '(không có)',
+      subject: data.subject,
       message: data.message,
       timestamp: new Date().toISOString(),
     });
@@ -47,8 +57,8 @@ export class ContactService {
     emailService.sendContactAdmin({
       contactName: data.fullname,
       contactEmail: data.email,
-      contactPhone: data.phone,
-      subject: data.subject || 'Liên hệ từ trang web',
+      contactPhone: data.phone || '(không cung cấp)',
+      subject: data.subject,
       message: data.message,
       submittedAt,
     }).catch((err) => { console.error('[Contact] sendContactAdmin fire-and-forget failed:', (err as Error).message); });
@@ -57,7 +67,7 @@ export class ContactService {
       customerName: data.fullname,
       customerEmail: data.email,
       ticketId,
-      subject: data.subject || 'Liên hệ từ trang web',
+      subject: data.subject,
       submittedAt,
       message: data.message,
     }).catch((err) => { console.error('[Contact] sendContactAcknowledgement fire-and-forget failed:', (err as Error).message); });
@@ -73,21 +83,26 @@ export class ContactService {
     page?: number;
     limit?: number;
     status?: string;
+    category?: string;
     search?: string;
   }) {
-    const { page = 1, limit = 20, status, search } = params;
+    const { page = 1, limit = 20, status, category, search } = params;
     const filter: Record<string, unknown> = {};
     if (status) filter.status = status;
+    if (category) filter.category = category;
     if (search) {
       filter.$or = [
         { fullname: { $regex: search, $options: 'i' } },
         { email: { $regex: search, $options: 'i' } },
         { subject: { $regex: search, $options: 'i' } },
+        { phone: { $regex: search, $options: 'i' } },
+        { orderCode: { $regex: search, $options: 'i' } },
       ];
     }
 
     const [data, total] = await Promise.all([
       ContactRequest.find(filter)
+        .populate('attachments')
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
@@ -109,7 +124,7 @@ export class ContactService {
   }
 
   async getById(id: string) {
-    return ContactRequest.findById(id).lean();
+    return ContactRequest.findById(id).populate('attachments').lean();
   }
 
   async updateStatus(id: string, status: ContactStatus, adminNote?: string) {

@@ -17,7 +17,7 @@ createRoot(document.getElementById('root')!).render(
         <MotionConfig reducedMotion="user">
           <App />
         </MotionConfig>
-        <Toaster theme="dark" richColors position="top-right" closeButton duration={4000} />
+        <Toaster theme="light" richColors position="top-right" closeButton duration={4000} />
       </BrowserRouter>
     </ThemeProvider>
   </StrictMode>,

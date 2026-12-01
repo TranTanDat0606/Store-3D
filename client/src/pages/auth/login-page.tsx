@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { ArrowRight, Lock, Mail } from 'lucide-react'
+import { ArrowRight, Lock } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { getErrorMessage } from '@/services/apiClient'
 import { Button } from '@/components/ui/button'
@@ -74,33 +74,37 @@ export default function LoginPage() {
 
   return (
     <AuthShell active="login">
-      <div className="space-y-1">
-        <h2 className="text-foreground text-xl font-bold tracking-tight">Chào mừng bạn trở lại</h2>
-        <p className="text-muted-foreground text-xs">
-          Nhập thông tin xác thực để truy cập bộ sưu tập mô hình 3D của bạn.
-        </p>
-      </div>
+      {/* Heading — frame `4:153`: red kicker, big title, one-line subtitle. */}
+      <p className="text-primary text-[12px] leading-4 font-semibold tracking-[0.12em] uppercase">
+        Tài khoản của bạn
+      </p>
+      <h1 className="mt-3 text-[30px] leading-[38px] font-bold text-[#111827] sm:text-[34px] sm:leading-[42px]">
+        Chào mừng trở lại
+      </h1>
+      <p className="mt-3 text-[14px] leading-6 text-[#6B7280]">
+        Đăng nhập để tiếp tục xây dựng thế giới của bạn.
+      </p>
 
-      {/* Server validation errors (existing getErrorMessage mapping — restyled container, role="alert" from Alert) */}
+      {/* Server validation errors (existing getErrorMessage mapping — role="alert" from Alert) */}
       {error && (
-        <Alert variant="destructive" className="mt-6">
+        <Alert variant="destructive" className="mt-5">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="mt-6 space-y-4" noValidate>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="mt-7 space-y-5" noValidate>
           <FormField
             control={form.control}
             name="email"
             render={({ field }) => (
-              <FormItem className="space-y-1.5">
-                <FormLabel className="text-muted-foreground text-xs font-semibold">Email</FormLabel>
-                <AuthInputWrap icon={Mail}>
+              <FormItem className="space-y-2">
+                <FormLabel className="text-[13px] font-semibold text-[#111827]">Địa chỉ email</FormLabel>
+                <AuthInputWrap>
                   <FormControl>
                     <Input
                       type="email"
-                      placeholder="vidu@domain.com"
+                      placeholder="you@example.com"
                       autoComplete="email"
                       autoFocus
                       className={authInputClass}
@@ -117,13 +121,13 @@ export default function LoginPage() {
             control={form.control}
             name="password"
             render={({ field }) => (
-              <FormItem className="space-y-1.5">
-                <FormLabel className="text-muted-foreground text-xs font-semibold">Mật khẩu</FormLabel>
-                <AuthInputWrap icon={Lock}>
+              <FormItem className="space-y-2">
+                <FormLabel className="text-[13px] font-semibold text-[#111827]">Mật khẩu</FormLabel>
+                <AuthInputWrap>
                   <FormControl>
                     <Input
                       type={showPassword ? 'text' : 'password'}
-                      placeholder="••••••••"
+                      placeholder="Nhập mật khẩu"
                       autoComplete="current-password"
                       className={`${authInputClass} pr-11`}
                       {...field}
@@ -143,11 +147,11 @@ export default function LoginPage() {
           <Button
             type="submit"
             disabled={submitting}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 mt-2 h-12 w-full rounded-lg font-bold shadow-[0_0_25px] shadow-primary/30 transition-all hover:shadow-[0_0_30px] hover:shadow-primary/45 active:scale-[0.98]"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 mt-2 h-12 w-full rounded-lg text-[14px] font-semibold transition-colors"
           >
             {submitting ? (
               <span className="flex items-center gap-2">
-                <span className="size-4 animate-spin rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground" />
+                <span className="border-primary-foreground/30 border-t-primary-foreground size-4 animate-spin rounded-full border-2" />
                 Đang đăng nhập...
               </span>
             ) : (
@@ -160,12 +164,19 @@ export default function LoginPage() {
         </form>
       </Form>
 
-      <p className="text-muted-foreground pt-4 text-center text-xs">
-        Chưa có tài khoản?{' '}
+      <p className="mt-6 text-center text-[13px] leading-5 text-[#6B7280]">
+        Bạn chưa có tài khoản?{' '}
         <Link to="/dang-ky" className="text-primary font-semibold hover:underline">
-          Đăng ký
+          Đăng ký ngay
         </Link>
       </p>
+
+      <div className="mt-8 border-t border-[#E5E7EB] pt-6 text-center text-[12px] leading-5 text-[#9CA3AF]">
+        <span className="inline-flex items-center gap-2">
+          <Lock className="size-3.5" />
+          Tài khoản của bạn luôn được bảo mật.
+        </span>
+      </div>
     </AuthShell>
   )
 }

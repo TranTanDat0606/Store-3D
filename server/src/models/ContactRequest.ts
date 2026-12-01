@@ -7,13 +7,30 @@ export enum ContactStatus {
   Rejected = 'rejected',
 }
 
+/** Support categories offered to the customer on `/lien-he`. */
+export enum ContactCategory {
+  OrderSupport = 'order_support',
+  Product = 'product',
+  Payment = 'payment',
+  Account = 'account',
+  Voucher = 'voucher',
+  MiniGame = 'mini_game',
+  Feedback = 'feedback',
+  Complaint = 'complaint',
+  Other = 'other',
+}
+
+export const CONTACT_CATEGORIES = Object.values(ContactCategory);
+
 export type EmailStatus = 'not_sent' | 'sent' | 'failed' | 'not_configured';
 
 export interface IContactRequest {
   userId?: Types.ObjectId;
   fullname: string;
   email: string;
-  phone: string;
+  phone?: string;
+  category: ContactCategory;
+  orderCode?: string;
   subject: string;
   message: string;
   status: ContactStatus;
@@ -23,6 +40,8 @@ export interface IContactRequest {
   sentAt?: Date;
   emailStatus: EmailStatus;
   emailError?: string;
+  attachments?: Types.ObjectId[];
+  guestAccessToken?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -49,13 +68,24 @@ const contactRequestSchema = new Schema<IContactRequest>(
     },
     phone: {
       type: String,
-      required: [true, 'Số điện thoại là bắt buộc'],
       trim: true,
+      default: '',
+    },
+    category: {
+      type: String,
+      enum: CONTACT_CATEGORIES,
+      default: ContactCategory.Other,
+    },
+    orderCode: {
+      type: String,
+      trim: true,
+      maxlength: [50, 'Mã đơn hàng tối đa 50 ký tự'],
+      default: '',
     },
     subject: {
       type: String,
+      required: [true, 'Chủ đề là bắt buộc'],
       trim: true,
-      default: 'Liên hệ từ trang web',
       maxlength: [200, 'Chủ đề tối đa 200 ký tự'],
     },
     message: {
@@ -95,11 +125,23 @@ const contactRequestSchema = new Schema<IContactRequest>(
       trim: true,
       default: '',
     },
+    attachments: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: 'Attachment',
+        default: [],
+      },
+    ],
+    guestAccessToken: {
+      type: String,
+      trim: true,
+    },
   },
   { timestamps: true },
 );
 
 contactRequestSchema.index({ status: 1, createdAt: -1 });
+contactRequestSchema.index({ category: 1, createdAt: -1 });
 contactRequestSchema.index({ email: 1 });
 contactRequestSchema.index({ userId: 1 });
 

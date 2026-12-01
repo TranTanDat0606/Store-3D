@@ -1,4 +1,4 @@
-import apiClient from './apiClient'
+import apiClient, { API_URL } from './apiClient'
 export { productApi, categoryApi } from './productApi'
 export type { ProductPayload, ProductQuery, ProductListResult } from './productApi'
 export { rewardApi } from './rewardApi'
@@ -6,7 +6,7 @@ export type { GameStartResponse, GameCompleteResponse, GameReward } from './rewa
 export { addressApi } from './addressApi'
 export { authApi } from './authApi'
 export { settingsApi, type PublicSettings } from './settings'
-import type { ApiResponse, Coupon, CouponPreview, CouponPreviewItem, CouponWithAvailability, EligibleCoupon, Order, OrderStatus, PaginationMeta, PaymentMethod, Wishlist, Review, ReviewEligibility, User, StatsOverview, RevenuePoint, RevenuePeriod, RevenuePeriodResult, BestSellingProduct, OrdersByStatus, News, ContactRequest } from '@/types'
+import type { ApiResponse, Coupon, CouponPreview, CouponPreviewItem, CouponWithAvailability, EligibleCoupon, Order, OrderStatus, PaginationMeta, PaymentMethod, Wishlist, Review, ReviewEligibility, User, StatsOverview, RevenuePoint, RevenuePeriod, RevenuePeriodResult, BestSellingProduct, OrdersByStatus, News, ContactRequest, ContactCategory, Attachment } from '@/types'
 
 export interface OrderItemInput {
   product: string
@@ -179,6 +179,30 @@ export const uploadApi = {
   },
 }
 
+export const attachmentApi = {
+  upload: (files: File[]) => {
+    const form = new FormData()
+    for (const file of files) {
+      form.append('files', file)
+    }
+    return apiClient
+      .post<ApiResponse<{ attachments: Attachment[] }>>('/attachments/upload', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      .then((r) => r.data.data.attachments)
+  },
+
+  getDownloadUrl: (id: string, token?: string) => {
+    const q = token ? `?token=${encodeURIComponent(token)}` : ''
+    return `${API_URL}/attachments/${id}/download${q}`
+  },
+
+  getPreviewUrl: (id: string, token?: string) => {
+    const q = token ? `?token=${encodeURIComponent(token)}` : ''
+    return `${API_URL}/attachments/${id}/preview${q}`
+  },
+}
+
 export interface QrPaymentInfo {
   bank: { bin: string; accountNumber: string; accountName: string; accountDisplayName?: string; bankName: string }
   qrUrl: string
@@ -196,10 +220,18 @@ export const paymentApi = {
 }
 
 export const contactApi = {
-  submit: (data: { fullname: string; email: string; phone: string; message: string; subject?: string }) =>
+  submit: (data: {
+    fullname: string
+    email: string
+    phone?: string
+    category: ContactCategory
+    orderCode?: string
+    subject: string
+    message: string
+  }) =>
     apiClient.post<ApiResponse<{ success: boolean; message: string; id?: string }>>('/contact', data).then((r) => r.data.data),
 
-  adminList: (params: { page?: number; limit?: number; status?: string; search?: string } = {}) =>
+  adminList: (params: { page?: number; limit?: number; status?: string; category?: string; search?: string } = {}) =>
     apiClient.get<ApiResponse<ContactRequest[]>>('/contact/admin', { params }).then((r) => ({
       data: r.data.data,
       pagination: r.data.pagination!,

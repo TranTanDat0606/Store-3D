@@ -1,15 +1,5 @@
 import { Link } from 'react-router-dom'
-import {
-  Cpu,
-  Heart,
-  Minus,
-  Package,
-  Plus,
-  Ruler,
-  ShieldCheck,
-  ShoppingBag,
-  Zap,
-} from 'lucide-react'
+import { Heart, Layers, Minus, Plus, ShieldCheck } from 'lucide-react'
 import { StarRating } from '@/components/common/star-rating'
 import { Button } from '@/components/ui/button'
 import { cn, formatCurrency, calculateDiscountPercent } from '@/lib'
@@ -55,175 +45,155 @@ export function PurchasePanel({ product, purchaseState, variant = 'desktop' }: P
   const isMobile = variant === 'mobile'
   const category = typeof product.category === 'object' ? product.category : null
   const discountPercent = calculateDiscountPercent(product.originalPrice ?? 0, product.salePrice ?? 0)
-  const savings = (product.originalPrice ?? 0) - (product.salePrice ?? 0)
 
-  // Quick-spec chips — real API fields only; chip ẩn khi giá trị rỗng (size có default '').)
-  const quickSpecs = [
-    { icon: Package, label: 'Vật liệu', value: product.material },
-    { icon: Cpu, label: 'Công nghệ', value: product.printerType },
-    { icon: Ruler, label: 'Kích thước', value: product.size },
-  ].filter((s) => Boolean(s.value))
+  // Single meta line (frame `26:565` shows one icon + text): real API fields only.
+  const specLine = [product.material, product.printerType, product.size].filter(Boolean).join(' · ')
 
   return (
-    <div
-      className={cn(
-        'flex flex-col',
-        !isMobile && 'lg:sticky lg:top-24 lg:self-start'
-      )}
-    >
-      {/* Rating & social proof row (real rating/reviewCount only — "Đã bán" omitted, see audit log) */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <div className="flex items-center gap-1.5">
-          <span className="font-semibold">
-            {product.rating > 0 ? product.rating.toFixed(1) : 'Mới'}
-          </span>
-          <StarRating rating={product.rating} />
-        </div>
-        <span className="text-muted-foreground text-sm">
-          {product.reviewCount > 0 ? `${product.reviewCount} đánh giá` : 'Chưa có đánh giá'}
-        </span>
-        {category && (
-          <span className="text-muted-foreground text-sm">
-            ·{' '}
-            <Link to={`/san-pham?categorySlug=${category.slug}`} className="hover:text-primary">
-              {category.name}
-            </Link>
-          </span>
+    <div className={cn('flex flex-col', !isMobile && 'lg:sticky lg:top-24 lg:self-start')}>
+      {/* Category kicker */}
+      <div className="text-[12px] leading-4 font-semibold tracking-[0.08em] text-[#6B7280] uppercase">
+        {category ? (
+          <Link to={`/san-pham?categorySlug=${category.slug}`} className="transition-colors hover:text-primary">
+            {category.name}
+          </Link>
+        ) : (
+          'Sản phẩm'
         )}
       </div>
 
-      {isMobile ? (
-        /* Mutually exclusive per breakpoint (hidden lg:block on desktop panel /
-           lg:hidden on mobile) → exactly one exposed h1 per viewport — intentional,
-           do not 'dedupe' into a hidden panel. */
-        <h1 className="mt-2 text-xl leading-snug font-bold">{product.name}</h1>
-      ) : (
-        <h1 className="mt-2 text-3xl font-bold">{product.name}</h1>
-      )}
-
-      {/* Price block — salePrice + originalPrice strike + real computed savings badge */}
-      <div
+      {/* Title — exactly one h1 per viewport (panels are breakpoint-exclusive). */}
+      <h1
         className={cn(
-          'mt-4 rounded-lg border bg-card/60',
-          isMobile ? 'p-3' : 'p-4'
+          'mt-3 font-bold text-[#111827]',
+          isMobile ? 'text-[24px] leading-8' : 'text-[30px] leading-[38px]',
         )}
       >
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className={cn('font-extrabold text-primary', isMobile ? 'text-2xl' : 'text-3xl sm:text-4xl')}>
-            {formatCurrency(displayPrice)}
-          </span>
-          {product.originalPrice > product.salePrice && (
-            <span className="text-muted-foreground text-base line-through">
-              {formatCurrency(product.originalPrice)}
-            </span>
-          )}
-          {discountPercent > 0 && savings > 0 && (
-            <span className="border-primary/30 bg-primary/10 text-primary rounded-md border px-2 py-0.5 text-xs font-semibold">
-              Tiết kiệm {formatCurrency(savings)}
-            </span>
-          )}
-        </div>
+        {product.name}
+      </h1>
+
+      {/* Real rating / review / stock line */}
+      <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] leading-5 text-[#6B7280]">
+        <StarRating rating={product.rating} />
+        <span className="font-semibold text-[#111827]">
+          {product.rating > 0 ? product.rating.toFixed(1) : 'Mới'}
+        </span>
+        <span className="text-[#D1D5DB]">·</span>
+        <span>{product.reviewCount > 0 ? `${product.reviewCount} đánh giá` : 'Chưa có đánh giá'}</span>
+        <span className="text-[#D1D5DB]">·</span>
+        <span className={isOutOfStock ? 'font-medium text-destructive' : 'text-emerald-600'}>
+          {isOutOfStock ? 'Hết hàng' : `Còn ${product.stock} sản phẩm`}
+        </span>
       </div>
 
-      {/* Quick specs — real fields only (Độ hoàn thiện chip omitted, see audit log) */}
-      {quickSpecs.length > 0 && (
-        <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
-          {quickSpecs.map((spec) => (
-            <div
-              key={spec.label}
-              className="bg-muted/40 flex items-center gap-2.5 rounded-lg border p-2.5"
-            >
-              <spec.icon className="text-primary size-4 shrink-0" />
-              <div className="min-w-0">
-                <span className="text-muted-foreground block text-[10px]">{spec.label}</span>
-                <span className="font-semibold">{spec.value}</span>
-              </div>
-            </div>
-          ))}
-        </div>
+      {/* Material · technology · size (real fields only) */}
+      {specLine && (
+        <p className="mt-3 flex items-center gap-2 text-[13px] leading-5 text-[#4B5563]">
+          <Layers className="size-4 shrink-0 text-[#9CA3AF]" />
+          {specLine}
+        </p>
       )}
 
-      {/* Stock — real stock field ("Sẵn sàng xuất xưởng trong 24h" omitted, see audit log) */}
-      <div className="mt-4 text-sm">
-        {isOutOfStock ? (
-          <span className="font-medium text-destructive">Hết hàng - Liên hệ để đặt trước</span>
-        ) : (
-          <span className="text-emerald-500 font-medium">
-            Còn <span className="font-semibold">{product.stock}</span> sản phẩm trong kho
+      {product.description && (
+        <p className="mt-4 line-clamp-4 text-[14px] leading-6 text-[#4B5563]">{product.description}</p>
+      )}
+
+      {/* Price */}
+      <div className="mt-5 flex flex-wrap items-baseline gap-3">
+        <span
+          className={cn(
+            'font-bold text-[#111827] tabular-nums',
+            isMobile ? 'text-[24px] leading-8' : 'text-[28px] leading-9',
+          )}
+        >
+          {formatCurrency(displayPrice)}
+        </span>
+        {product.originalPrice > product.salePrice && (
+          <span className="text-[15px] leading-6 text-[#9CA3AF] line-through tabular-nums">
+            {formatCurrency(product.originalPrice)}
+          </span>
+        )}
+        {discountPercent > 0 && (
+          <span className="rounded bg-primary/10 px-2 py-0.5 text-[12px] leading-4 font-bold text-primary">
+            -{discountPercent}%
           </span>
         )}
       </div>
 
-      {/* Quantity stepper — shared by both variants (CTAs below are desktop-only;
-          mobile actions live in the sticky buy bar per mobile-pdp screen) */}
-      <div className={cn('flex items-center gap-3', isMobile ? 'mt-4' : 'mt-6')}>
-        <span className="text-muted-foreground text-xs font-semibold">Số lượng:</span>
-        <div className="border-input flex items-center rounded-lg border p-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="min-h-11 min-w-11"
-            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-            disabled={quantity <= 1}
-            aria-label="Giảm số lượng"
-          >
-            <Minus className="size-4" />
-          </Button>
-          <span className="w-10 text-center text-sm font-bold">{quantity}</span>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="min-h-11 min-w-11"
-            onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))}
-            disabled={quantity >= product.stock}
-            aria-label="Tăng số lượng"
-          >
-            <Plus className="size-4" />
-          </Button>
-        </div>
-      </div>
-
-      {/* Desktop CTAs — labels verbatim from pdp screen; handlers = existing usePurchasePanel */}
-      {!isMobile && (
-        <div className="mt-6 space-y-3">
-          <div className="flex gap-3">
-            <Button size="lg" className="flex-1" onClick={handleAddToCart} disabled={isOutOfStock}>
-              <ShoppingBag className="size-5" />
-              {isOutOfStock ? 'Hết hàng' : 'Thêm vào giỏ hàng'}
-            </Button>
-
+      {/* Quantity stepper + wishlist */}
+      <div className={cn('flex items-center justify-between gap-3', isMobile ? 'mt-5' : 'mt-6')}>
+        <div className="flex items-center gap-3">
+          <span className="text-[13px] font-semibold text-[#111827]">Số lượng</span>
+          <div className="flex h-11 items-center rounded-lg border border-[#E5E7EB] bg-white">
             <Button
-              size="lg"
-              variant="outline"
-              onClick={handleWishlist}
-              aria-label={wishlisted ? 'Xóa khỏi yêu thích' : 'Thêm vào yêu thích'}
-              className={cn(wishlisted && 'text-destructive border-destructive/50')}
+              variant="ghost"
+              size="icon"
+              className="text-[#4B5563] hover:text-primary size-10 min-h-10 min-w-10"
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              disabled={quantity <= 1}
+              aria-label="Giảm số lượng"
             >
-              <Heart className={cn('size-5', wishlisted && 'fill-current')} />
+              <Minus className="size-4" />
+            </Button>
+            <span className="w-9 text-center text-[14px] font-semibold text-[#111827]">{quantity}</span>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-[#4B5563] hover:text-primary size-10 min-h-10 min-w-10"
+              onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))}
+              disabled={quantity >= product.stock}
+              aria-label="Tăng số lượng"
+            >
+              <Plus className="size-4" />
             </Button>
           </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleWishlist}
+          aria-label={wishlisted ? 'Xóa khỏi yêu thích' : 'Thêm vào yêu thích'}
+          aria-pressed={wishlisted}
+          className={cn(
+            'inline-flex size-11 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#4B5563] transition-colors hover:border-primary hover:text-primary',
+            wishlisted && 'border-primary/40 text-primary',
+          )}
+        >
+          <Heart className={cn('size-[18px]', wishlisted && 'fill-current')} />
+        </button>
+      </div>
+
+      {/* Desktop CTAs — frame order: red "Mua ngay", outline "Thêm vào giỏ".
+          Handlers unchanged (buy-now = existing express checkout flow). */}
+      {!isMobile && (
+        <div className="mt-6 space-y-3">
+          <Button
+            size="lg"
+            className="h-12 w-full rounded-lg text-[15px] font-semibold"
+            onClick={handleBuyNow}
+            disabled={isOutOfStock}
+          >
+            {isOutOfStock ? 'Hết hàng' : 'Mua ngay'}
+          </Button>
 
           <Button
             size="lg"
             variant="outline"
-            className="border-primary text-primary hover:bg-primary/10 w-full border-2 text-sm font-bold tracking-wide"
-            onClick={handleBuyNow}
+            className="h-12 w-full rounded-lg border-[#E5E7EB] text-[15px] font-semibold"
+            onClick={handleAddToCart}
             disabled={isOutOfStock}
           >
-            <Zap className="size-5" />
-            Mua ngay - Thanh toán nhanh
+            Thêm vào giỏ
           </Button>
         </div>
       )}
 
-      {/* Generic trust line (pre-existing copy from T3; policy-specific USP rows
-          with fabricated shipping/warranty/hotline detail were omitted — audit log) */}
+      {/* Generic trust line (pre-existing copy; policy-specific USP rows with
+          fabricated shipping/warranty/hotline detail were omitted — audit log) */}
       {!isMobile && (
-        <div className="mt-8 space-y-3 border-t pt-6">
-          <div className="flex items-center gap-3 text-sm">
-            <ShieldCheck className="text-primary size-5 shrink-0" />
-            <span className="text-muted-foreground">Thanh toán an toàn, bảo mật</span>
-          </div>
+        <div className="mt-6 flex items-center gap-3 border-t border-[#E5E7EB] pt-5 text-[13px] leading-5">
+          <ShieldCheck className="text-primary size-4 shrink-0" />
+          <span className="text-[#6B7280]">Thanh toán an toàn, bảo mật</span>
         </div>
       )}
     </div>

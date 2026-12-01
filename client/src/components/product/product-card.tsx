@@ -1,12 +1,10 @@
 import { Link } from 'react-router-dom'
-import { Heart, ShoppingBag, Star, Trophy } from 'lucide-react'
+import { Heart, ImageOff } from 'lucide-react'
 import { memo, useState, lazy, Suspense } from 'react'
 import { useCart } from '@/contexts/CartContext'
 const LoginPromptDialog = lazy(() => import('@/components/auth/login-prompt-dialog').then(m => ({ default: m.LoginPromptDialog })))
 import { useWishlist } from '@/contexts/WishlistContext'
 import { useAuth } from '@/contexts/AuthContext'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { cn, formatCurrency, calculateDiscountPercent, resolveImageUrl } from '@/lib'
 import { toast } from 'sonner'
 import { toastAddedToCart } from '@/lib/toast-progress'
@@ -18,19 +16,42 @@ interface ProductCardProps {
   index?: number
   hideAddToCart?: boolean
   rank?: 1 | 2 | 3
+  /**
+   * `default` = Figma "Sale card / Desktop" (440×495, stacked details).
+   * `tile`    = the compact tile used by the product-list frame (`47:29851`):
+   *             taller photo, category + price on one row, meta + inline
+   *             "Mua ngay" action on the last row.
+   */
+  variant?: 'default' | 'tile'
 }
 
+/**
+ * Product card rebuilt from the Figma `home` frame (`1:2`) collection grid:
+ * white card, hairline border, light media area, then a meta row
+ * (category · price), the product name, and a red "Mua ngay" action.
+ *
+ * All commerce behaviour is unchanged: one Link owns media + title (AC9 #3),
+ * wishlist and add-to-cart are sibling buttons outside that link, and the
+ * login gate still opens `LoginPromptDialog` for guests.
+ */
 export const ProductCard = memo(function ProductCard({
   product,
   index = 0,
   hideAddToCart = false,
-  rank,
+  variant = 'default',
 }: ProductCardProps) {
   const { addItem } = useCart()
   const { isWishlisted, toggleWishlist } = useWishlist()
   const { isAuthenticated } = useAuth()
 
   const [loginOpen, setLoginOpen] = useState(false)
+  /**
+   * Every catalogue photo is currently 1:1 (600×600), so a square frame with
+   * `object-cover` fills the card edge-to-edge with zero crop and zero side
+   * bands. Non-square uploads fall back to `contain` on the same neutral
+   * surface so a product's full silhouette is never cut off.
+   */
+  const [imageFit, setImageFit] = useState<'cover' | 'contain'>('cover')
 
   const wishlisted = isWishlisted(product._id)
   const discountPercent = calculateDiscountPercent(product.originalPrice, product.salePrice)
@@ -65,151 +86,165 @@ export const ProductCard = memo(function ProductCard({
   const categoryName =
     typeof product.category === 'object' && product.category ? product.category.name : undefined
 
-  /*
-   * AC9 (#3, Plan-2 residual now fixed): NO nested interactive elements — the
-   * card is a div; ONE Link wraps media + title (title/image area navigates to
-   * PDP); wishlist + add-to-cart Buttons are siblings OUTSIDE the link. All
-   * visual styling (card look, hover via `group` on the card, badges, price
-   * rows) is preserved. Note: the price row now sits outside the link, so
-   * clicking the price no longer navigates (title/image still do — inherent
-   * to de-nesting per the prescribed pattern).
-   */
+  const metaLine = [product.material, product.printerType].filter(Boolean).join(' · ')
+
+  const isTile = variant === 'tile'
+  const metaText =
+    metaLine || (isOutOfStock ? 'Tạm hết hàng' : `Còn ${product.stock.toLocaleString('vi-VN')} sản phẩm`)
+
+  /** Square photos stay `cover`; wide/tall ones keep their full shape. */
+  const handleImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const { naturalWidth, naturalHeight } = e.currentTarget
+    if (!naturalWidth || !naturalHeight) return
+    const ratio = naturalWidth / naturalHeight
+    setImageFit(ratio >= 0.85 && ratio <= 1.18 ? 'cover' : 'contain')
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      transition={{ duration: 0.3, delay: (index % 4) * 0.05 }}
+      transition={{ duration: 0.3, delay: (index % 3) * 0.05 }}
       className="h-full"
     >
-      <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card/50 backdrop-blur-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/10 border-foreground/10">
-        {/* Media + title — the ONE link (navigates to PDP) */}
-        <Link
-          to={`/san-pham/${product.slug}`}
-          className="flex min-w-0 flex-1 flex-col"
-          aria-label={product.name}
-        >
-        {/* Image: digital showroom */}
-        <div className="relative aspect-square overflow-hidden">
-          {/* glow + grid backdrop */}
-          <div className="absolute inset-0 bg-gradient-to-br from-accent/15 via-transparent to-primary/20" />
-          <div className="bg-grid absolute inset-0 opacity-40" />
-          {/* soft radial glow following hover */}
-          <div className="absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100">
-            <div className="absolute top-1/2 left-1/2 size-3/4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/20 blur-2xl" />
-          </div>
+      <div className="group flex h-full flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white transition-shadow duration-300 hover:shadow-[0_10px_30px_rgba(17,24,39,0.08)]">
+        {/* Media — part of the single PDP link. Square frame, full card width,
+            neutral surface: no white side bands and no wasted padding. */}
+        <div className="relative">
+          <Link
+            to={`/san-pham/${product.slug}`}
+            className="relative block aspect-square w-full overflow-hidden bg-[#F4F5F7]"
+            aria-label={product.name}
+            tabIndex={-1}
+          >
+            {product.images?.[0] ? (
+              <img
+                src={resolveImageUrl(product.images[0])}
+                alt={product.name}
+                loading="lazy"
+                decoding="async"
+                onLoad={handleImageLoad}
+                className={cn(
+                  'size-full transition-transform duration-500 ease-out group-hover:scale-[1.04]',
+                  imageFit === 'cover' ? 'object-cover' : 'object-contain',
+                )}
+              />
+            ) : (
+              <span className="flex size-full items-center justify-center text-gray-300">
+                <ImageOff className="size-8" />
+              </span>
+            )}
 
-          <img
-            src={resolveImageUrl(product.images?.[0] ?? '')}
-            alt={product.name}
-            loading="lazy"
-            decoding="async"
-            className="relative size-full object-contain transition-transform duration-700 ease-out group-hover:scale-110"
-          />
-
-          {/* light reflection */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent via-foreground/40" />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/25 via-transparent to-transparent" />
-
-          {/* badges */}
-          <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
             {discountPercent > 0 && (
-              <motion.span
-                initial={{ scale: 0.6, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.08 }}
-              >
-                <Badge className="bg-destructive text-foreground shadow-md shadow-destructive/30">
-                  -{discountPercent}%
-                </Badge>
-              </motion.span>
+              <span className="absolute top-3 left-3 rounded bg-primary px-2 py-1 text-[12px] leading-none font-bold text-white">
+                -{discountPercent}%
+              </span>
             )}
-            {rank && (
-              <motion.span
-                initial={{ scale: 0.6, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.12 }}
-              >
-                <Badge
-                  className={cn(
-                    'shadow-md',
-                    rank === 1 && 'border-primary/40 bg-primary/15 text-primary shadow-primary/30',
-                    rank === 2 && 'bg-muted text-foreground ring-1 ring-foreground/25',
-                    rank === 3 && 'border-warning/40 bg-warning/10 text-warning shadow-warning/30',
-                  )}
-                >
-                  <Trophy className="mr-1 size-3" />
-                  TOP {rank}
-                </Badge>
-              </motion.span>
+
+            {isOutOfStock && (
+              <span className="absolute inset-0 flex items-center justify-center bg-white/70 backdrop-blur-[1px]">
+                <span className="rounded border border-[#E5E7EB] bg-white px-3 py-1 text-xs font-semibold text-gray-700">
+                  Hết hàng
+                </span>
+              </span>
             )}
-          </div>
+          </Link>
 
-          {isOutOfStock && (
-            <div className="absolute inset-0 flex items-center justify-center bg-background/60 backdrop-blur-[2px]">
-              <Badge variant="secondary" className="text-sm">
-                Hết hàng
-              </Badge>
-            </div>
-          )}
-
+          {/* Wishlist — kept as a small overlay control (commerce behaviour preserved) */}
+          <button
+            type="button"
+            onClick={handleWishlist}
+            aria-label={wishlisted ? 'Xóa khỏi yêu thích' : 'Thêm vào yêu thích'}
+            aria-pressed={wishlisted}
+            className={cn(
+              'absolute top-3 right-3 z-10 inline-flex size-8 items-center justify-center rounded-full border border-[#E5E7EB] bg-white/95 text-gray-500 shadow-sm transition-colors hover:border-primary hover:text-primary',
+              wishlisted && 'border-primary/40 text-primary',
+            )}
+          >
+            <Heart className={cn('size-4', wishlisted && 'fill-current')} />
+          </button>
         </div>
 
-        {/* Info (inside link): rating + title */}
-        <div className="flex flex-1 flex-col gap-1 p-3.5 pb-0">
-          <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
-            <Star className="size-3.5 fill-warning text-warning" />
-            <span>{product.rating > 0 ? product.rating.toFixed(1) : 'Mới'}</span>
-            {categoryName && (
-              <>
-                <span className="text-muted-foreground/40">•</span>
-                <span className="line-clamp-1">{categoryName}</span>
-              </>
-            )}
-          </div>
-          <h3 className="line-clamp-2 text-sm leading-snug font-medium">{product.name}</h3>
-        </div>
-        </Link>
+        {/* Info */}
+        {isTile ? (
+          <div className="flex flex-1 flex-col p-3.5 xl:p-4">
+            <span className="line-clamp-1 text-[10px] leading-4 font-semibold tracking-[0.12em] text-[#6B7280] uppercase">
+              {categoryName ?? '3D Model'}
+            </span>
 
-        {/* Action row (OUTSIDE the link — AC9 #3): price + wishlist + add-to-cart */}
-        <div className={cn('px-3.5 pt-2', hideAddToCart ? 'pb-12' : 'pb-3.5')}>
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-end gap-2">
-              <p className="font-bold text-primary">{formatCurrency(product.salePrice)}</p>
+            <h3 className="mt-1.5 line-clamp-2 min-h-10 text-[14px] leading-5 font-semibold text-[#111827] xl:min-h-[42px] xl:text-[15px] xl:leading-[21px]">
+              <Link to={`/san-pham/${product.slug}`} className="transition-colors hover:text-primary">
+                {product.name}
+              </Link>
+            </h3>
+
+            <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className="text-[16px] leading-6 font-bold text-primary tabular-nums xl:text-[17px]">
+                {formatCurrency(product.salePrice)}
+              </span>
               {discountPercent > 0 && (
-                <p className="text-muted-foreground text-xs line-through">
+                <span className="text-[11px] leading-4 text-[#9CA3AF] line-through tabular-nums">
                   {formatCurrency(product.originalPrice)}
-                </p>
+                </span>
               )}
             </div>
-            {!hideAddToCart && (
-              <div className="flex gap-1.5">
-                <Button
-                  size="sm"
-                  className="flex-1 h-8 text-xs font-medium"
+
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
+              <p className="line-clamp-1 min-w-0 text-[11px] leading-4 text-[#6B7280] xl:text-[12px] xl:leading-5">
+                {metaText}
+              </p>
+              {!hideAddToCart && (
+                <button
+                  type="button"
                   onClick={handleAddToCart}
                   disabled={isOutOfStock}
+                  className="inline-flex h-8 shrink-0 items-center justify-center rounded-md bg-primary px-3 text-[12px] font-semibold text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 xl:h-9 xl:px-3.5"
                 >
-                  <ShoppingBag className="size-3.5" />
-                  {isOutOfStock ? 'Hết hàng' : 'Thêm vào giỏ'}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className={cn(
-                    'size-8 shrink-0 rounded-full bg-background/60 backdrop-blur-sm border-foreground/10',
-                    wishlisted && 'border-destructive/50 text-destructive'
-                  )}
-                  onClick={handleWishlist}
-                  aria-label={wishlisted ? 'Xóa khỏi yêu thích' : 'Thêm vào yêu thích'}
-                >
-                  <Heart className={cn('size-3.5', wishlisted && 'fill-current')} />
-                </Button>
-              </div>
+                  {isOutOfStock ? 'Hết hàng' : 'Mua ngay'}
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-1 flex-col p-5">
+            <span className="line-clamp-1 text-[12px] leading-4 font-semibold tracking-[0.08em] text-[#6B7280] uppercase">
+              {categoryName ?? '3D Model'}
+            </span>
+
+            <h3 className="mt-2.5 line-clamp-2 text-[18px] leading-[26px] font-bold text-[#111827]">
+              <Link to={`/san-pham/${product.slug}`} className="transition-colors hover:text-primary">
+                {product.name}
+              </Link>
+            </h3>
+
+            <p className="mt-2.5 text-[13px] leading-[19px] text-[#6B7280]">{metaText}</p>
+
+            <div className="mt-2.5 flex h-8 flex-wrap items-baseline gap-3">
+              <span className="text-[24px] leading-8 font-bold text-primary tabular-nums">
+                {formatCurrency(product.salePrice)}
+              </span>
+              {discountPercent > 0 && (
+                <span className="text-[14px] leading-5 text-[#9CA3AF] line-through tabular-nums">
+                  {formatCurrency(product.originalPrice)}
+                </span>
+              )}
+            </div>
+
+            {!hideAddToCart && (
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                disabled={isOutOfStock}
+                className="mt-2.5 inline-flex h-12 w-full items-center justify-center rounded-lg bg-primary text-[14px] font-semibold text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isOutOfStock ? 'Hết hàng' : 'Thêm vào giỏ hàng'}
+              </button>
             )}
           </div>
-        </div>
+        )}
       </div>
+
       <Suspense fallback={null}>
         <LoginPromptDialog open={loginOpen} onOpenChange={setLoginOpen} />
       </Suspense>

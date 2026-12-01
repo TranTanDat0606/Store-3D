@@ -11,7 +11,7 @@ export class AppError extends Error {
 }
 
 /** Resource kinds that carry a canonical Vietnamese label (GAP-13). */
-export type ResourceKind = 'product' | 'order' | 'review' | 'coupon' | 'address' | 'article';
+export type ResourceKind = 'product' | 'order' | 'review' | 'coupon' | 'address' | 'article' | 'mini-game';
 
 /**
  * Canonical labels: `Không tìm thấy <label>` (404) and `<Label> đã tồn tại`
@@ -26,6 +26,7 @@ const RESOURCE_LABELS: Record<ResourceKind, string> = {
   coupon: 'mã giảm giá',
   address: 'địa chỉ',
   article: 'bài viết',
+  'mini-game': 'trò chơi',
 };
 
 /**

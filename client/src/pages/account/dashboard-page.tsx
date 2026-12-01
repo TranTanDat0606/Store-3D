@@ -94,30 +94,30 @@ export default function AccountDashboardPage() {
   return (
     <div className="flex flex-col gap-6">
       {/* ================= WELCOME BANNER ================= */}
-      <div className="border-border bg-card relative overflow-hidden rounded-xl border p-5 sm:p-6">
+      <div className="rounded-xl border border-[#E5E7EB] bg-white p-5 sm:p-6">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div className="min-w-0">
-            <div className="mb-1 flex items-center gap-2">
-              <h1 className="text-foreground truncate text-xl font-bold tracking-tight md:text-2xl">
+            <div className="flex items-center gap-2">
+              <h2 className="truncate text-[18px] leading-7 font-bold text-[#111827]">
                 Xin chào, {user?.fullname}
-              </h1>
+              </h2>
               <Hand className="text-primary size-5 shrink-0" aria-hidden />
             </div>
-            <p className="text-muted-foreground text-xs leading-relaxed">
+            <p className="mt-1 text-[13px] leading-5 text-[#6B7280]">
               Chào mừng bạn trở lại với không gian sưu tầm nghệ thuật in 3D tại{' '}
-              <strong className="text-primary font-medium">3D RUBY</strong>. Dưới đây là hiện trạng đơn
-              hàng và tài khoản của bạn.
+              <strong className="font-semibold text-[#111827]">3D RUBY</strong>. Dưới đây là hiện
+              trạng đơn hàng và tài khoản của bạn.
             </p>
-            <div className="text-muted-foreground mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-[#6B7280]">
               {user?.email && (
                 <span className="flex items-center gap-1.5">
-                  <Mail className="text-muted-foreground size-3.5" aria-hidden />
+                  <Mail className="size-3.5 text-[#9CA3AF]" aria-hidden />
                   {user.email}
                 </span>
               )}
               {user?.phone && (
                 <span className="flex items-center gap-1.5">
-                  <Phone className="text-muted-foreground size-3.5" aria-hidden />
+                  <Phone className="size-3.5 text-[#9CA3AF]" aria-hidden />
                   <span className="font-mono">{user.phone}</span>
                 </span>
               )}
@@ -132,68 +132,56 @@ export default function AccountDashboardPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {counts && (
           <>
-            <div className="border-primary/40 bg-card rounded-xl border p-4 transition-colors hover:border-primary">
+            <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground text-xs font-medium">Đơn hàng chưa xử lý</span>
-                <div className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
-                  <Clock className="size-4" />
-                </div>
+                <span className="text-[12px] font-medium text-[#6B7280]">Đơn hàng chưa xử lý</span>
+                <Clock className="size-4 text-[#9CA3AF]" aria-hidden />
               </div>
-              <div className="mt-3">
-                <div className="text-primary font-mono text-3xl font-black">
-                  {String(counts.pending + counts.confirmed).padStart(2, '0')}
-                </div>
-                <p className="text-muted-foreground mt-1 text-[11px]">
-                  {counts.pending} Chờ xác nhận, {counts.confirmed} Đã xác nhận
-                </p>
+              <div className="mt-2 text-[24px] leading-8 font-bold text-[#111827] tabular-nums">
+                {String(counts.pending + counts.confirmed).padStart(2, '0')}
               </div>
+              <p className="mt-1 text-[11px] leading-4 text-[#9CA3AF]">
+                {counts.pending} Chờ xác nhận, {counts.confirmed} Đã xác nhận
+              </p>
             </div>
-            <div className="border-accent/40 bg-card rounded-xl border p-4 transition-colors hover:border-accent">
+            <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground text-xs font-medium">Đã hoàn tất</span>
-                <div className="bg-accent/10 text-accent flex size-8 items-center justify-center rounded-lg">
-                  <CheckCircle2 className="size-4" />
-                </div>
+                <span className="text-[12px] font-medium text-[#6B7280]">Đã hoàn tất</span>
+                <CheckCircle2 className="size-4 text-[#9CA3AF]" aria-hidden />
               </div>
-              <div className="mt-3">
-                <div className="text-accent font-mono text-3xl font-black">
-                  {String(counts.completed).padStart(2, '0')}
-                </div>
-                <p className="text-muted-foreground mt-1 text-[11px]">
-                  {counts.completed} đơn hàng bàn giao hoàn mỹ
-                </p>
+              <div className="mt-2 text-[24px] leading-8 font-bold text-[#111827] tabular-nums">
+                {String(counts.completed).padStart(2, '0')}
               </div>
+              <p className="mt-1 text-[11px] leading-4 text-[#9CA3AF]">
+                {counts.completed} đơn hàng bàn giao hoàn mỹ
+              </p>
             </div>
           </>
         )}
-        <div className="border-border bg-card rounded-xl border p-4 transition-colors hover:border-outline">
+        <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground text-xs font-medium">Mã giảm giá khả dụng</span>
-            <div className="bg-muted text-primary flex size-8 items-center justify-center rounded-lg">
-              <Ticket className="size-4" />
-            </div>
+            <span className="text-[12px] font-medium text-[#6B7280]">Mã giảm giá khả dụng</span>
+            <Ticket className="size-4 text-[#9CA3AF]" aria-hidden />
           </div>
-          <div className="mt-3">
-            <div className="text-foreground font-mono text-3xl font-black">
-              {couponCount === null ? '—' : String(couponCount).padStart(2, '0')}
-            </div>
-            {/* Omitted (fabricated claim): "Giảm tới 20% cho mô hình Resin 8K". */}
+          <div className="mt-2 text-[24px] leading-8 font-bold text-[#111827] tabular-nums">
+            {couponCount === null ? '—' : String(couponCount).padStart(2, '0')}
           </div>
+          {/* Omitted (fabricated claim): "Giảm tới 20% cho mô hình Resin 8K". */}
         </div>
       </div>
 
       {/* ================= RECENT ORDERS ================= */}
-      <div className="border-border bg-card overflow-hidden rounded-xl border">
-        <div className="border-border/60 flex flex-wrap items-center justify-between gap-2 border-b p-5">
+      <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] p-5">
           <div>
-            <h2 className="text-foreground text-base font-bold">Đơn hàng gần nhất</h2>
-            <p className="text-muted-foreground text-xs">
+            <h2 className="text-[15px] font-bold text-[#111827]">Đơn hàng gần nhất</h2>
+            <p className="mt-0.5 text-[12px] text-[#6B7280]">
               Quy trình: Chờ xác nhận → Đã xác nhận → Đang giao → Hoàn tất
             </p>
           </div>
           <Link
             to="/tai-khoan/don-hang"
-            className="text-primary hover:text-primary/80 flex items-center gap-1 text-xs font-semibold underline-offset-4 hover:underline"
+            className="text-primary hover:text-primary/80 flex items-center gap-1 text-[13px] font-semibold underline-offset-4 hover:underline"
           >
             {ordersTotal !== null ? `Xem tất cả ${ordersTotal} đơn hàng` : 'Xem tất cả đơn hàng'}
             <ArrowRight className="size-3.5" aria-hidden />
@@ -214,25 +202,26 @@ export default function AccountDashboardPage() {
             </Link>
           </div>
         ) : (
-          <div className="divide-y divide-border/60">
+          <div className="divide-y divide-[#F3F4F6]">
             {recent.map((order) => {
               const qty = order.items.reduce((s, i) => s + i.quantity, 0)
               const first = order.items[0]
               return (
-                <div key={order._id} className="hover:bg-muted/40 p-4 transition-colors sm:p-5">
-                  <div className="mb-3 flex flex-col gap-2 border-b border-border/40 pb-3 sm:flex-row sm:items-center sm:justify-between">
+                <div key={order._id} className="p-4 transition-colors hover:bg-[#FAFAFA] sm:p-5">
+                  <div className="mb-3 flex flex-col gap-2 border-b border-[#F3F4F6] pb-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="text-primary font-mono text-sm font-bold tracking-wider">
+                      <span className="font-mono text-[13px] font-bold tracking-wider text-[#111827]">
                         {orderCodeOf(order)}
                       </span>
-                      <span className="text-border text-xs">•</span>
-                      <span className="text-muted-foreground text-xs">Ngày đặt: {formatDate(order.createdAt)}</span>
+                      <span className="text-[12px] text-[#6B7280]">
+                        Ngày đặt: {formatDate(order.createdAt)}
+                      </span>
                     </div>
                     <StatusChip status={order.status} />
                   </div>
                   <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
                     <div className="flex min-w-0 items-start gap-3.5">
-                      <div className="bg-muted flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border">
+                      <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#E5E7EB] bg-[#F9FAFB]">
                         {first ? (
                           <img
                             src={resolveImageUrl(first.image)}
@@ -242,38 +231,44 @@ export default function AccountDashboardPage() {
                             className="size-full object-cover"
                           />
                         ) : (
-                          <Package className="text-primary size-6" aria-hidden />
+                          <Package className="size-6 text-[#9CA3AF]" aria-hidden />
                         )}
                       </div>
                       <div className="min-w-0">
-                        <h3 className="text-foreground truncate text-sm font-semibold leading-snug">
+                        <h3 className="truncate text-[14px] leading-5 font-semibold text-[#111827]">
                           {order.items.map((i) => i.name).join(', ')}
                         </h3>
-                        <p className="text-muted-foreground mt-0.5 text-xs">Số lượng: {qty} sản phẩm</p>
-                        <p className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-1 text-xs">
+                        <p className="mt-0.5 text-[12px] text-[#6B7280]">
+                          Số lượng: {qty} sản phẩm
+                        </p>
+                        <p className="mt-1 flex flex-wrap items-center gap-1 text-[12px] text-[#6B7280]">
                           {order.payment.method === 'bank-transfer' ? (
-                            <QrCode className="text-secondary size-3.5" aria-hidden />
+                            <QrCode className="size-3.5 text-[#9CA3AF]" aria-hidden />
                           ) : (
-                            <Banknote className="text-secondary size-3.5" aria-hidden />
+                            <Banknote className="size-3.5 text-[#9CA3AF]" aria-hidden />
                           )}
                           Thanh toán:{' '}
-                          <strong className="text-foreground font-medium">
+                          <strong className="font-medium text-[#111827]">
                             {paymentMethodLabel(order.payment.method)}
                           </strong>{' '}
                           ({PAYMENT_LABELS[order.payment.status]})
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between gap-3 border-t pt-3 md:flex-col md:items-end md:justify-center md:border-t-0 md:pt-0">
+                    <div className="flex items-center justify-between gap-3 border-t border-[#F3F4F6] pt-3 md:flex-col md:items-end md:justify-center md:border-t-0 md:pt-0">
                       <div className="text-left md:text-right">
-                        <p className="text-muted-foreground text-[11px]">
-                          {order.shipping === 0 ? 'Miễn phí ship 0₫' : `Phí vận chuyển ${formatCurrency(order.shipping)}`}
+                        <p className="text-[11px] text-[#6B7280]">
+                          {order.shipping === 0
+                            ? 'Miễn phí ship 0₫'
+                            : `Phí vận chuyển ${formatCurrency(order.shipping)}`}
                         </p>
-                        <p className="text-primary font-mono text-base font-black">{formatCurrency(order.total)}</p>
+                        <p className="text-[16px] font-bold text-[#111827] tabular-nums">
+                          {formatCurrency(order.total)}
+                        </p>
                       </div>
                       <Link
                         to={`/tai-khoan/don-hang/${order._id}`}
-                        className="border-primary/40 text-primary hover:bg-primary hover:text-primary-foreground inline-flex min-h-9 items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
+                        className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#E5E7EB] px-3.5 text-[12px] font-semibold text-[#111827] transition-colors hover:border-primary hover:text-primary"
                       >
                         Xem chi tiết
                       </Link>
@@ -290,7 +285,7 @@ export default function AccountDashboardPage() {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Link
           to="/tai-khoan/yeu-thich"
-          className="border-border bg-card hover:border-primary/50 group flex flex-col justify-between rounded-xl border p-5 transition-all"
+          className="group flex flex-col justify-between rounded-xl border border-[#E5E7EB] bg-white p-5 transition-colors hover:border-[#D1D5DB]"
         >
           <div>
             <div className="bg-muted text-primary group-hover:scale-105 mb-3 flex size-10 items-center justify-center rounded-lg transition-transform">
@@ -311,7 +306,7 @@ export default function AccountDashboardPage() {
 
         <Link
           to="/tai-khoan/ma-giam-gia"
-          className="border-border bg-card hover:border-primary/50 group flex flex-col justify-between rounded-xl border p-5 transition-all"
+          className="group flex flex-col justify-between rounded-xl border border-[#E5E7EB] bg-white p-5 transition-colors hover:border-[#D1D5DB]"
         >
           <div>
             <div className="bg-muted text-primary group-hover:scale-105 mb-3 flex size-10 items-center justify-center rounded-lg transition-transform">
@@ -334,7 +329,7 @@ export default function AccountDashboardPage() {
 
         <Link
           to="/tai-khoan/ho-so"
-          className="border-border bg-card hover:border-primary/50 group flex flex-col justify-between rounded-xl border p-5 transition-all"
+          className="group flex flex-col justify-between rounded-xl border border-[#E5E7EB] bg-white p-5 transition-colors hover:border-[#D1D5DB]"
         >
           <div>
             <div className="bg-muted text-accent group-hover:scale-105 mb-3 flex size-10 items-center justify-center rounded-lg transition-transform">

@@ -16,11 +16,12 @@ export const contactController = {
   }),
 
   adminList: asyncHandler(async (req, res: Response) => {
-    const { page, limit, status, search } = req.query;
+    const { page, limit, status, category, search } = req.query;
     const result = await contactService.list({
       page: page ? Number(page) : 1,
       limit: limit ? Number(limit) : 20,
       status: status as string | undefined,
+      category: category as string | undefined,
       search: search as string | undefined,
     });
     return successResponse(res, result.data, { pagination: result.pagination });

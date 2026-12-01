@@ -1,19 +1,26 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import {
+  Box,
   CheckCircle2,
   Clock,
+  Download,
+  Eye,
+  FileArchive,
+  FileText,
+  Image as ImageIcon,
   Inbox,
   Loader2,
   Lock,
   Mail,
   MailCheck,
   MailX,
+  Paperclip,
   Phone,
   Search,
   Send,
   XCircle,
 } from 'lucide-react'
-import { contactApi } from '@/services'
+import { contactApi, attachmentApi } from '@/services'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { getApiErrorInfo } from '@/lib/apiError'
 import { Button } from '@/components/ui/button'
@@ -25,7 +32,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { EmptyState } from '@/components/common/empty-state'
 import { Pagination } from '@/components/common/pagination'
 import { cn, formatDate, formatDateTime } from '@/lib'
-import type { ContactRequest, PaginationMeta } from '@/types'
+import type { ContactRequest, PaginationMeta, Attachment } from '@/types'
 
 /**
  * PLAN 6 T7 — Support inbox rebuilt to `.stitch/designs/admin-support.html` (+png)
@@ -34,8 +41,8 @@ import type { ContactRequest, PaginationMeta } from '@/types'
  *
  * SERVER CONTRACT (cited):
  * - List `GET /api/contact/admin` (routes/contact.ts:11 — requireAuth+requireAdmin;
- *   params page/limit/status/search — contactController.ts:18-27; search greps
- *   fullname+email+subject only, contactService.ts:81-87).
+ *   params page/limit/status/category/search — contactController.ts:18-29; search greps
+ *   fullname+email+subject+phone+orderCode, contactService.ts).
  * - Detail `GET /api/contact/admin/:id` (routes/contact.ts:14).
  * - Status `PUT /api/contact/admin/:id/status` (routes/contact.ts:15) — NO zod
  *   validator; the enum is enforced in the controller
@@ -74,10 +81,11 @@ import type { ContactRequest, PaginationMeta } from '@/types'
  * - **"Tạm dừng" tab** (survey §1.11) — not a `ContactStatus` value → tabs map
  *   1:1 to the 4 real states; labels = screen verbatim ("Tất cả / Mới / Đang xử
  *   lý / Đã xong / Từ chối").
- * - **Category dropdown "Tất cả chủ đề / In 3D Custom / Vận chuyển / Báo giá B2B /
- *   Bảo hành"** (:328-334) — no subject/category field on the model → omitted.
- * - **Ticket code "#TK-2025-0891"** (:521) — no ticket-code field (the server
- *   derives an email-only id in contactService.ts:44, not stored) → omitted.
+ * - **Category dropdown** (:328-334) — rebuilt against the real
+ *   `category` enum (OrderSupport…Other) added to the model; filters the admin
+ *   list with the `category` query param.
+ * - **Ticket code "#TK-2025-0891"** (:521) — no ticket-code field; the real
+ *   optional `orderCode` is shown instead when the customer supplied one.
  * - **"Kênh gửi: Biểu mẫu liên hệ Website"** (:579-581) — no channel field → omitted.
  * - **Location "Cầu Giấy, Hà Nội", Zalo badge, copy icons** (:526-541) — no
  *   location/channel fields → email + phone only (real fields).
@@ -142,6 +150,29 @@ const ALLOWED_NEXT_STATUS: Record<string, string[]> = {
 
 const STATUS_ORDER = ['new', 'in_progress', 'resolved', 'rejected'] as const
 
+/** Support categories — mirrors the server `ContactCategory` enum. */
+const CATEGORY_LABELS: Record<string, string> = {
+  order_support: 'Hỗ trợ đơn hàng',
+  product: 'Sản phẩm',
+  payment: 'Thanh toán',
+  account: 'Tài khoản',
+  voucher: 'Voucher',
+  mini_game: 'Mini Game',
+  feedback: 'Góp ý',
+  complaint: 'Khiếu nại',
+  other: 'Khác',
+}
+
+const CATEGORY_FILTERS: { value: string; label: string }[] = [
+  { value: '', label: 'Tất cả danh mục' },
+  ...Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label })),
+]
+
+function categoryLabel(value?: string): string {
+  if (!value) return 'Khác'
+  return CATEGORY_LABELS[value] ?? value
+}
+
 function getDisabledStatuses(currentStatus: string): Set<string> {
   const disabled = new Set<string>()
   const currentIdx = STATUS_ORDER.indexOf(currentStatus as typeof STATUS_ORDER[number])
@@ -179,6 +210,7 @@ export default function AdminSupportPage() {
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('')
   const [adminNote, setAdminNote] = useState('')
   const [resolutionContent, setResolutionContent] = useState('')
   const [saving, setSaving] = useState(false)
@@ -199,7 +231,7 @@ export default function AdminSupportPage() {
   const fetchContacts = useCallback(async (page = 1) => {
     setLoading(true)
     try {
-      const res = await contactApi.adminList({ page, limit: 10, status: statusFilter || undefined, search: debouncedSearch || undefined })
+      const res = await contactApi.adminList({ page, limit: 10, status: statusFilter || undefined, category: categoryFilter || undefined, search: debouncedSearch || undefined })
       setContacts(res.data)
       setMeta(res.pagination)
     } catch {
@@ -207,7 +239,7 @@ export default function AdminSupportPage() {
     } finally {
       setLoading(false)
     }
-  }, [statusFilter, debouncedSearch])
+  }, [statusFilter, categoryFilter, debouncedSearch])
 
   useEffect(() => {
     fetchContacts(1)
@@ -450,9 +482,28 @@ export default function AdminSupportPage() {
               />
             </div>
             <p className="mt-1 text-[10px] text-muted-foreground">
-              Tìm theo tên, email hoặc chủ đề (máy chủ)
+              Tìm theo tên, email, chủ đề, số điện thoại hoặc mã đơn hàng (máy chủ)
             </p>
-            {/* Omitted: "Tất cả chủ đề" category dropdown — no category field (ledger). */}
+
+            {/* Category filter — real `category` query param on the admin list. */}
+            <div className="mt-2">
+              <Select
+                value={categoryFilter || 'all'}
+                onValueChange={(value) => setCategoryFilter(value === 'all' ? '' : value)}
+              >
+                <SelectTrigger className="h-8 w-full text-xs" aria-label="Lọc theo danh mục hỗ trợ">
+                  <SelectValue placeholder="Tất cả danh mục" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tất cả danh mục</SelectItem>
+                  {CATEGORY_FILTERS.filter((c) => c.value).map((c) => (
+                    <SelectItem key={c.value} value={c.value}>
+                      {c.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {/* Scrollable request list */}
@@ -467,9 +518,9 @@ export default function AdminSupportPage() {
               <div className="p-4">
                 <EmptyState
                   headingLevel="h3"
-                  title={statusFilter || debouncedSearch ? 'Không tìm thấy yêu cầu' : 'Chưa có yêu cầu'}
+                  title={statusFilter || categoryFilter || debouncedSearch ? 'Không tìm thấy yêu cầu' : 'Chưa có yêu cầu'}
                   description={
-                    statusFilter || debouncedSearch
+                    statusFilter || categoryFilter || debouncedSearch
                       ? 'Thử thay đổi bộ lọc hoặc từ khóa của bạn.'
                       : 'Không có yêu cầu hỗ trợ nào.'
                   }
@@ -506,6 +557,16 @@ export default function AdminSupportPage() {
                       </div>
                     </div>
                     <h4 className="mt-1.5 truncate text-xs font-semibold text-foreground">{c.subject}</h4>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <span className="rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                        {categoryLabel(c.category)}
+                      </span>
+                      {c.orderCode && (
+                        <span className="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] text-primary">
+                          {c.orderCode}
+                        </span>
+                      )}
+                    </div>
                     <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">{c.message}</p>
                   </button>
                 )
@@ -554,17 +615,26 @@ export default function AdminSupportPage() {
                       <span className="rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
                         Khách hàng
                       </span>
-                      {/* Omitted: "#TK-2025-0891" code (no ticket-code field), Zalo/location badges (no fields). */}
+                      <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                        {categoryLabel(selected.category)}
+                      </span>
+                      {selected.orderCode && (
+                        <span className="rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-primary">
+                          #{selected.orderCode}
+                        </span>
+                      )}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       <span className="flex min-w-0 items-center gap-1 break-all">
                         <Mail className="size-3 shrink-0" />
                         {selected.email}
                       </span>
-                      <span className="flex items-center gap-1">
-                        <Phone className="size-3" />
-                        {selected.phone}
-                      </span>
+                      {selected.phone && (
+                        <span className="flex items-center gap-1">
+                          <Phone className="size-3" />
+                          {selected.phone}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -674,7 +744,113 @@ export default function AdminSupportPage() {
                     </span>
                   </div>
                    <p className="break-words text-sm leading-relaxed whitespace-pre-line text-foreground">{selected.message}</p>
-                  {/* Omitted: "Tệp đính kèm từ khách hàng (2 tệp)" — no attachments field/endpoint (decision #3, ledger). */}
+
+                  {/* Attachments Section (restored from .stitch/designs/admin-support.html:597-635) */}
+                  {Array.isArray(selected.attachments) && selected.attachments.length > 0 && (
+                    <div className="mt-5 border-t border-border/60 pt-4">
+                      <h4 className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <Paperclip className="size-3.5" />
+                        Tệp đính kèm từ khách hàng ({selected.attachments.length} tệp)
+                      </h4>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {selected.attachments.map((att: Attachment | string) => {
+                          if (typeof att === 'string') {
+                            return (
+                              <div
+                                key={att}
+                                className="flex items-center justify-between rounded-lg border border-border bg-background/50 p-3"
+                              >
+                                <span className="text-xs text-muted-foreground truncate">{att}</span>
+                                <a
+                                  href={attachmentApi.getDownloadUrl(att)}
+                                  download
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
+                                  title="Tải xuống tệp"
+                                >
+                                  <Download className="size-4" />
+                                </a>
+                              </div>
+                            )
+                          }
+
+                          const ext = att.extension ? `.${att.extension.replace(/^\./, '')}` : ''
+                          const is3d = att.category === '3d_model' || ['.stl', '.obj', '.step', '.stp', '.3mf'].includes(ext)
+                          const isImg = att.category === 'image' || ['.png', '.jpg', '.jpeg', '.webp'].includes(ext)
+                          const isZip = att.category === 'archive' || ext === '.zip'
+                          const isPdf = att.category === 'document' || ext === '.pdf'
+
+                          const typeLabel = is3d ? '3D Mesh' : isImg ? 'Ảnh minh họa' : isZip ? 'File nén' : isPdf ? 'Tài liệu PDF' : 'Tệp đính kèm'
+                          const downloadUrl = attachmentApi.getDownloadUrl(att._id)
+                          const previewUrl = attachmentApi.getPreviewUrl(att._id)
+
+                          return (
+                            <div
+                              key={att._id}
+                              className="group flex items-center justify-between rounded-lg border border-border bg-card/50 p-3 transition-colors hover:border-primary/50"
+                            >
+                              <div className="flex min-w-0 items-center gap-3">
+                                <div
+                                  className={cn(
+                                    'flex size-9 shrink-0 items-center justify-center rounded-lg border transition-transform group-hover:scale-105',
+                                    is3d
+                                      ? 'border-primary/30 bg-primary/10 text-primary'
+                                      : isImg
+                                        ? 'border-sky-500/30 bg-sky-500/10 text-sky-400'
+                                        : isZip
+                                          ? 'border-amber-500/30 bg-amber-500/10 text-amber-400'
+                                          : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
+                                  )}
+                                >
+                                  {is3d ? (
+                                    <Box className="size-5" />
+                                  ) : isImg ? (
+                                    <ImageIcon className="size-5" />
+                                  ) : isZip ? (
+                                    <FileArchive className="size-5" />
+                                  ) : (
+                                    <FileText className="size-5" />
+                                  )}
+                                </div>
+                                <div className="min-w-0 flex flex-col">
+                                  <span className="truncate text-xs font-bold text-foreground max-w-[190px]">
+                                    {att.originalName}
+                                  </span>
+                                  <span className="text-[11px] text-muted-foreground">
+                                    {att.formattedSize || (att.size ? `${(att.size / (1024 * 1024)).toFixed(1)} MB` : '')} • {typeLabel}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                {(isImg || isPdf) && (
+                                  <a
+                                    href={previewUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                                    title="Xem trước"
+                                  >
+                                    <Eye className="size-4" />
+                                  </a>
+                                )}
+                                <a
+                                  href={downloadUrl}
+                                  download
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
+                                  title={`Tải xuống ${att.originalName}`}
+                                >
+                                  <Download className="size-4" />
+                                </a>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* BLOCK 2: internal notes (screen heading verbatim) */}

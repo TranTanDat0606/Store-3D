@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Minh họa đập chuột chũi">
+  <defs>
+    <linearGradient id="wm-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B0D12"/>
+      <stop offset="1" stop-color="#1F2937"/>
+    </linearGradient>
+    <radialGradient id="wm-glow" cx="50%" cy="42%" r="60%">
+      <stop offset="0" stop-color="#F59E0B" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="wm-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#F9FAFB" stroke-opacity=".06"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="360" fill="url(#wm-bg)"/>
+  <rect width="640" height="360" fill="url(#wm-grid)"/>
+  <rect width="640" height="360" fill="url(#wm-glow)"/>
+
+  <path d="M40 300 h560 v60 H40 Z" fill="#111827"/>
+  <path d="M40 300 h560" stroke="#F59E0B" stroke-opacity=".35" stroke-width="4"/>
+
+  <ellipse cx="170" cy="302" rx="78" ry="26" fill="#0F172A" stroke="#334155" stroke-width="5"/>
+  <ellipse cx="470" cy="302" rx="78" ry="26" fill="#0F172A" stroke="#334155" stroke-width="5"/>
+  <ellipse cx="320" cy="302" rx="92" ry="30" fill="#0F172A" stroke="#F59E0B" stroke-width="5"/>
+
+  <g>
+    <ellipse cx="320" cy="302" rx="58" ry="18" fill="#7C2D12"/>
+    <path d="M272 300c0-46 20-76 48-76s48 30 48 76Z" fill="#D6A06A"/>
+    <circle cx="292" cy="244" r="13" fill="#D6A06A"/>
+    <circle cx="348" cy="244" r="13" fill="#D6A06A"/>
+    <circle cx="292" cy="244" r="6" fill="#7C2D12"/>
+    <circle cx="348" cy="244" r="6" fill="#7C2D12"/>
+    <circle cx="304" cy="264" r="5" fill="#111827"/>
+    <circle cx="336" cy="264" r="5" fill="#111827"/>
+    <ellipse cx="320" cy="282" rx="10" ry="7" fill="#7C2D12"/>
+    <path d="M308 290c4 6 20 6 24 0" stroke="#7C2D12" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <g transform="rotate(-24 430 150)">
+    <rect x="420" y="92" width="20" height="110" rx="9" fill="#B45309"/>
+    <rect x="376" y="62" width="108" height="46" rx="12" fill="#F59E0B" stroke="#7C2D12" stroke-width="4"/>
+    <rect x="392" y="74" width="76" height="10" rx="5" fill="#FDE68A"/>
+  </g>
+  <g stroke="#F9FAFB" stroke-opacity=".55" stroke-width="5" stroke-linecap="round">
+    <path d="M356 118 l-24-24"/>
+    <path d="M378 104 l-12-30"/>
+    <path d="M400 100 l4-32"/>
+  </g>
+
+  <g fill="#F59E0B" fill-opacity=".9">
+    <path d="M120 96 l5 12 12 5 -12 5 -5 12 -5 -12 -12 -5 12 -5 Z"/>
+    <path d="M540 214 l4 9 9 4 -9 4 -4 9 -4 -9 -9 -4 9 -4 Z"/>
+  </g>
+</svg>

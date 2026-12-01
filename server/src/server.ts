@@ -2,6 +2,7 @@ import { createApp } from './app';
 import { connectDB } from './database/connect';
 import { config } from './config';
 import { assertWebhookBootConfig } from './services/paymentService';
+import { migrateGameSessionIndexes, ensureMiniGameCatalogue } from './services/miniGameService';
 
 async function startServer() {
   // Fail fast at boot (GAP-10): production webhooks are always
@@ -9,6 +10,19 @@ async function startServer() {
   assertWebhookBootConfig(config.env, config.paymentWebhookSecret);
 
   await connectDB();
+
+  // Mini-game bootstrap: idempotent catalogue seed + legacy index migration
+  // (TTL + plain unique indexes that blocked order-less admin test plays).
+  // Never blocks boot.
+  try {
+    await migrateGameSessionIndexes();
+    await ensureMiniGameCatalogue();
+  } catch (error) {
+    console.warn(
+      '[MiniGame] Catalogue bootstrap failed:',
+      error instanceof Error ? error.message : error,
+    );
+  }
 
   const app = createApp();
 

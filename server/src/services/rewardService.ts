@@ -1,29 +1,52 @@
 import crypto from 'crypto';
-import { GameSession, GameSessionStatus, Order, OrderStatus, UserCoupon, UserCouponSource } from '../models';
-import { AppError, FORBIDDEN_MESSAGE } from '../utils/AppError';
+import type { HydratedDocument } from 'mongoose';
 import {
-  REWARD_TIERS,
-  REWARD_COUPON_EXPIRY_DAYS,
-  GAME_SESSION_TIMEOUT_MS,
-  MAX_GAME_SCORE,
-} from '../config/rewards';
-import type { StartGameInput, CompleteGameInput } from '../validators/reward';
+  GameRewardTier,
+  GameSession,
+  GameSessionStatus,
+  MiniGame,
+  MiniGameStatus,
+  Order,
+  OrderStatus,
+  UserCoupon,
+  UserCouponSource,
+  type IGameRewardTier,
+  type IGameSession,
+  type IMiniGame,
+  type IRewardSnapshot,
+} from '../models';
+import { AppError, FORBIDDEN_MESSAGE, resourceNotFound } from '../utils/AppError';
+import { MAX_GAME_SCORE } from '../config/rewards';
+import { MINI_GAME_SESSION_TIMEOUT_MS } from '../config/miniGames';
+import {
+  drawRewardTier,
+  voucherDraftFor,
+  type RewardKind,
+  type RewardTierLike,
+} from './miniGameReward';
+import { pickAssignableGame } from './miniGameService';
+import type { CompleteGameInput, StartGameInput } from '../validators/reward';
 
 /**
  * GAP-6 — server-side validation of a game completion (pure seam).
  *
- * Residual limitation (pragmatic anti-cheat, documented per spec): the score
- * itself is chosen by the client inside a verified session and remains
- * unverifiable server-side. The abuse surface is bounded by one session per
- * completed order (unique {user, order} index + completed-session check in
- * `startGame`), the 5-minute session expiry (GAME_SESSION_TIMEOUT_MS), and the
- * 0..MAX_GAME_SCORE range enforced here.
+ * The score is cosmetic/statistical only: the reward was already decided by the
+ * server from the admin-configured probability tiers when the session started,
+ * so a tampered score can never change the outcome. This seam still validates
+ * identity, session state, expiry and a per-game score range.
  */
 export function validateGameCompletion(
-  session: { user: unknown; status: string; expiresAt: Date; order?: unknown } | null,
+  session: {
+    user: unknown;
+    status: string;
+    expiresAt: Date;
+    order?: unknown;
+    rewardSnapshot?: unknown;
+  } | null,
   userId: unknown,
   score: number,
   now: Date,
+  maxScore: number = MAX_GAME_SCORE,
 ): { score: number } {
   if (!session) throw new AppError('Không tìm thấy phiên chơi', 404);
   if (String(session.user) !== String(userId)) throw new AppError(FORBIDDEN_MESSAGE, 403);
@@ -33,155 +56,521 @@ export function validateGameCompletion(
   }
   if (!Number.isInteger(score)) throw new AppError('Điểm không hợp lệ', 400);
   if (score < 0) throw new AppError('Điểm không được âm', 400);
-  if (score > MAX_GAME_SCORE) throw new AppError(`Điểm tối đa ${MAX_GAME_SCORE}`, 400);
+  if (score > maxScore) throw new AppError(`Điểm tối đa ${maxScore}`, 400);
   return { score };
 }
 
-/**
- * Mirrors REWARD_TIERS (single source of truth in config/rewards.ts): the
- * highest tier whose minScore the score reaches. The 200.000₫ discount cap is
- * NOT applied here — order-time redemption caps game coupons (Task 2).
- * `type` is carried through so callers never hardcode the coupon type.
- */
-export function tierForScore(score: number): { code: string; percent: number; type: 'percent' } | null {
-  const tier = REWARD_TIERS.find((t) => score >= t.minScore);
-  if (!tier) return null;
-  return { code: `TIER-${tier.minScore}`, percent: tier.discount, type: tier.type };
+export interface AssignedGameInfo {
+  key: string;
+  name: string;
+  description: string;
+  icon: string;
+  config: {
+    durationSeconds: number;
+    targetScore: number;
+    maxScore: number;
+    instructions: string[];
+  };
 }
 
-export class RewardService {
+export interface RewardPayload {
+  code: string;
+  label: string;
+  type: 'percent' | 'fixed';
+  /** Percent value or fixed VND amount — `discount` mirrors it for older clients. */
+  value: number;
+  discount: number;
+  minOrder: number;
+  maxDiscount: number | null;
+  expiresAt: Date;
+}
+
+export interface GameResultPayload {
+  score: number;
+  game: AssignedGameInfo | null;
+  reward: RewardPayload | null;
+  rewardSkipped: string | null;
+}
+
+type TierDoc = IGameRewardTier & { _id: unknown };
+
+function rollUnit(): number {
+  return crypto.randomInt(0, 1_000_000) / 1_000_000;
+}
+
+function toGameInfo(game: IMiniGame): AssignedGameInfo {
+  return {
+    key: game.key,
+    name: game.name,
+    description: game.description,
+    icon: game.icon,
+    config: {
+      durationSeconds: game.config.durationSeconds,
+      targetScore: game.config.targetScore,
+      maxScore: game.config.maxScore,
+      instructions: [...(game.config.instructions ?? [])],
+    },
+  };
+}
+
+function toTierLike(tier: TierDoc): RewardTierLike {
+  return {
+    key: tier.key,
+    label: tier.label,
+    probability: tier.probability,
+    type: tier.type as RewardKind,
+    value: tier.value,
+    minOrder: tier.minOrder,
+    maxDiscount: tier.maxDiscount ?? null,
+    validDays: tier.validDays,
+    stock: tier.stock ?? null,
+    issued: tier.issued,
+    active: tier.active,
+  };
+}
+
+function snapshotToReward(snapshot: IRewardSnapshot): RewardPayload {
+  return {
+    code: snapshot.code,
+    label: snapshot.label,
+    type: snapshot.type,
+    value: snapshot.value,
+    discount: snapshot.value,
+    minOrder: snapshot.minOrder,
+    maxDiscount: snapshot.maxDiscount ?? null,
+    expiresAt: snapshot.expiresAt,
+  };
+}
+
+function isDuplicateKey(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { code?: number }).code === 11000;
+}
+
+function sanitizeMeta(meta: Record<string, number> | undefined): Record<string, number> | undefined {
+  if (!meta) return undefined;
+  const clean: Record<string, number> = {};
+  for (const [key, value] of Object.entries(meta).slice(0, 20)) {
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      clean[key.slice(0, 40)] = value;
+    }
+  }
+  return clean;
+}
+
+class RewardService {
+  /**
+   * Current play state of one order (drives the customer entry point).
+   *
+   * Answers without creating anything: eligible / playing / already-played /
+   * order-not-completed. The reward is only exposed once the play completed.
+   */
+  async getOrderGame(userId: string, orderId: string) {
+    const order = await Order.findById(orderId);
+    if (!order) throw resourceNotFound('order');
+    if (String(order.user) !== userId) {
+      throw new AppError('Đơn hàng không thuộc về bạn', 403);
+    }
+    if (order.status !== OrderStatus.Completed) {
+      return { eligible: false, reason: 'order-not-completed' as const, play: null };
+    }
+
+    const play = await GameSession.findOne({ order: order._id });
+    if (!play) {
+      return { eligible: true, reason: 'ok' as const, play: null };
+    }
+
+    const game = play.game ? await MiniGame.findById(play.game) : null;
+    const gameInfo = game ? toGameInfo(game) : null;
+
+    if (play.status === GameSessionStatus.Completed) {
+      return {
+        eligible: false,
+        reason: 'already-played' as const,
+        play: {
+          sessionId: String(play._id),
+          status: play.status,
+          expiresAt: play.expiresAt,
+          game: gameInfo,
+          result: this.resultFromSession(play, gameInfo),
+        },
+      };
+    }
+
+    if (play.expiresAt.getTime() <= Date.now()) {
+      await GameSession.updateOne(
+        { _id: play._id, status: GameSessionStatus.Active },
+        { $set: { status: GameSessionStatus.Expired } },
+      );
+      return {
+        eligible: true,
+        reason: 'session-expired' as const,
+        play: {
+          sessionId: String(play._id),
+          status: GameSessionStatus.Expired,
+          expiresAt: play.expiresAt,
+          game: gameInfo,
+          result: null,
+        },
+      };
+    }
+
+    return {
+      eligible: false,
+      reason: 'playing' as const,
+      play: {
+        sessionId: String(play._id),
+        status: play.status,
+        expiresAt: play.expiresAt,
+        game: gameInfo,
+        result: null,
+      },
+    };
+  }
+
+  /**
+   * Assigns exactly one random active game to a completed order and decides
+   * the reward tier server-side (stored on the play, hidden from the client).
+   */
   async startGame(userId: string, data: StartGameInput) {
     const order = await Order.findById(data.orderId);
-    if (!order) throw new AppError('Không tìm thấy đơn hàng', 404);
-    if (String(order.user) !== userId) throw new AppError('Đơn hàng không thuộc về bạn', 403);
+    if (!order) throw resourceNotFound('order');
+    if (String(order.user) !== userId) {
+      throw new AppError('Đơn hàng không thuộc về bạn', 403);
+    }
     if (order.status !== OrderStatus.Completed) {
       throw new AppError('Chỉ có thể chơi sau khi đơn hàng hoàn thành', 400);
     }
 
-    const existingSession = await GameSession.findOne({
-      user: userId,
-      order: data.orderId,
-      status: GameSessionStatus.Completed,
-    });
-    if (existingSession) {
-      throw new AppError('Đơn hàng này đã được chơi game rồi', 400);
-    }
-
-    const activeSession = await GameSession.findOne({
-      user: userId,
-      order: data.orderId,
-      status: GameSessionStatus.Active,
-    });
-
-    if (activeSession) {
-      if (activeSession.expiresAt > new Date()) {
+    const existing = await GameSession.findOne({ order: order._id });
+    if (existing) {
+      if (existing.status === GameSessionStatus.Completed) {
+        throw new AppError('Đơn hàng này đã được chơi game rồi', 400);
+      }
+      if (existing.status === GameSessionStatus.Active && existing.expiresAt.getTime() > Date.now()) {
+        const currentGame = existing.game ? await MiniGame.findById(existing.game) : null;
         return {
-          sessionId: String(activeSession._id),
-          expiresAt: activeSession.expiresAt,
+          sessionId: String(existing._id),
+          expiresAt: existing.expiresAt,
+          game: currentGame ? toGameInfo(currentGame) : null,
+          resumed: true,
         };
       }
-      // Delete expired session so the unique index {user, order} is freed
-      await GameSession.deleteOne({ _id: activeSession._id });
+      // Expired play: reused (same document) so the one-play-per-order rule holds.
     }
 
-    const expiresAt = new Date(Date.now() + GAME_SESSION_TIMEOUT_MS);
-    const session = await GameSession.create({
-      user: userId,
-      order: data.orderId,
-      status: GameSessionStatus.Active,
-      expiresAt,
-    });
+    const games = await MiniGame.find({ assignable: true, status: MiniGameStatus.Active });
+    const game = pickAssignableGame(games, rollUnit());
+    if (!game) {
+      throw new AppError('Hiện chưa có trò chơi nào khả dụng, vui lòng thử lại sau', 503);
+    }
 
-    return {
-      sessionId: String(session._id),
+    const tiers = (await GameRewardTier.find({ game: game._id, active: true })) as TierDoc[];
+    const candidates = tiers.map((tier) => ({ ...toTierLike(tier), _id: String(tier._id) }));
+    const drawn = drawRewardTier(candidates, rollUnit());
+    const drawnId = drawn?._id ?? null;
+
+    const expiresAt = new Date(Date.now() + MINI_GAME_SESSION_TIMEOUT_MS);
+    const payload = {
+      user: userId,
+      order: order._id,
+      game: game._id,
+      rewardTier: drawnId,
+      status: GameSessionStatus.Active,
+      score: undefined,
+      scoreMeta: undefined,
+      rewardCoupon: null,
+      rewardSnapshot: null,
+      rewardSkipped: drawn ? null : 'no-available-tier',
       expiresAt,
+      completedAt: null,
     };
+
+    try {
+      if (existing) {
+        const session = await GameSession.findOneAndUpdate(
+          { _id: existing._id, status: { $ne: GameSessionStatus.Completed } },
+          { $set: payload },
+          { new: true },
+        );
+        if (!session) throw new AppError('Đơn hàng này đã được chơi game rồi', 400);
+        return {
+          sessionId: String(session._id),
+          expiresAt,
+          game: toGameInfo(game),
+          resumed: false,
+        };
+      }
+
+      const session = await GameSession.create(payload);
+      return {
+        sessionId: String(session._id),
+        expiresAt,
+        game: toGameInfo(game),
+        resumed: false,
+      };
+    } catch (error) {
+      // Concurrent start for the same order: the unique order index wins.
+      if (isDuplicateKey(error)) {
+        const current = await GameSession.findOne({ order: order._id });
+        if (current?.status === GameSessionStatus.Completed) {
+          throw new AppError('Đơn hàng này đã được chơi game rồi', 400);
+        }
+        if (current) {
+          const currentGame = current.game ? await MiniGame.findById(current.game) : null;
+          return {
+            sessionId: String(current._id),
+            expiresAt: current.expiresAt,
+            game: currentGame ? toGameInfo(currentGame) : null,
+            resumed: true,
+          };
+        }
+      }
+      throw error;
+    }
   }
 
-  /** Admin-only: start a test game without requiring an orderId. */
-  async startTestGame(userId: string) {
+  /**
+   * Admin-only test play: no order, no voucher, random game for QA.
+   *
+   * `gameKey` is an explicit preview (the per-card "Chơi thử" action). It may
+   * point at a disabled/locked game, because QA needs to inspect every card;
+   * the session stays order-less, so it can never mint a voucher or claim
+   * reward-tier stock, and customer eligibility is untouched.
+   */
+  async startTestGame(userId: string, gameKey?: string) {
+    if (gameKey) {
+      const game = await MiniGame.findOne({ key: gameKey });
+      if (!game) throw new AppError('Không tìm thấy trò chơi', 404);
+
+      // Only one live test session per admin: retire the previous one instead
+      // of resuming a game the admin did not ask for.
+      await GameSession.updateMany(
+        { user: userId, order: null, status: GameSessionStatus.Active },
+        { $set: { status: GameSessionStatus.Expired } },
+      );
+
+      return this.createTestSession(userId, game);
+    }
+
     const activeSession = await GameSession.findOne({
       user: userId,
       order: null,
       status: GameSessionStatus.Active,
+      expiresAt: { $gt: new Date() },
     });
-
     if (activeSession) {
-      if (activeSession.expiresAt > new Date()) {
-        return {
-          sessionId: String(activeSession._id),
-          expiresAt: activeSession.expiresAt,
-        };
-      }
-      await GameSession.deleteOne({ _id: activeSession._id });
+      const currentGame = activeSession.game ? await MiniGame.findById(activeSession.game) : null;
+      return {
+        sessionId: String(activeSession._id),
+        expiresAt: activeSession.expiresAt,
+        game: currentGame ? toGameInfo(currentGame) : null,
+        resumed: true,
+      };
     }
 
-    const expiresAt = new Date(Date.now() + GAME_SESSION_TIMEOUT_MS);
+    const games = await MiniGame.find({ assignable: true, status: MiniGameStatus.Active });
+    const game = pickAssignableGame(games, rollUnit());
+    if (!game) {
+      throw new AppError('Hiện chưa có trò chơi nào khả dụng', 503);
+    }
+
+    return this.createTestSession(userId, game);
+  }
+
+  private async createTestSession(userId: string, game: HydratedDocument<IMiniGame>) {
+    const expiresAt = new Date(Date.now() + MINI_GAME_SESSION_TIMEOUT_MS);
     const session = await GameSession.create({
       user: userId,
+      order: null,
+      game: game._id,
       status: GameSessionStatus.Active,
+      rewardSkipped: 'test-play',
       expiresAt,
     });
 
     return {
       sessionId: String(session._id),
       expiresAt,
+      game: toGameInfo(game),
+      resumed: false,
     };
   }
 
-  async completeGame(userId: string, data: CompleteGameInput) {
+  /**
+   * Completes a play and issues AT MOST one voucher.
+   *
+   * `active → completed` is a single atomic transition: only one request can
+   * win, and every retry returns the persisted result (idempotent) instead of
+   * minting another voucher. Stock is claimed with one conditional update.
+   */
+  async completeGame(userId: string, data: CompleteGameInput): Promise<GameResultPayload> {
     const now = new Date();
-
-    // GAP-6: validate session state AND score BEFORE any state change or
-    // coupon creation (pure seam — see validateGameCompletion for the
-    // documented residual limitation of client-chosen scores).
     const lookedUp = await GameSession.findById(data.sessionId);
-    validateGameCompletion(lookedUp, userId, data.score, now);
+    const assignedGame = lookedUp?.game ? await MiniGame.findById(lookedUp.game) : null;
+    const maxScore = assignedGame?.config.maxScore ?? MAX_GAME_SCORE;
+    const gameInfo = assignedGame ? toGameInfo(assignedGame) : null;
 
-    // Atomic transition: only one caller can move active → completed (no replay).
+    // Duplicate submission of an already-completed play: return the stored
+    // outcome (same voucher snapshot) — never a second draw or voucher.
+    if (lookedUp?.status === GameSessionStatus.Completed) {
+      if (String(lookedUp.user) !== String(userId)) throw new AppError(FORBIDDEN_MESSAGE, 403);
+      return this.resultFromSession(lookedUp, gameInfo);
+    }
+
+    validateGameCompletion(lookedUp, userId, data.score, now, maxScore);
+
+    // Atomic active → completed. Winner owns reward issuance.
     const session = await GameSession.findOneAndUpdate(
-      { _id: data.sessionId, user: userId, status: GameSessionStatus.Active, expiresAt: { $gt: now } },
-      { $set: { status: GameSessionStatus.Completed, score: data.score } },
+      {
+        _id: data.sessionId,
+        user: userId,
+        status: GameSessionStatus.Active,
+        expiresAt: { $gt: now },
+      },
+      {
+        $set: {
+          status: GameSessionStatus.Completed,
+          score: data.score,
+          scoreMeta: sanitizeMeta(data.meta),
+          completedAt: now,
+        },
+      },
       { new: true },
     );
+
     if (!session) {
-      // Lost a race after validation — report the session's current state.
       const current = await GameSession.findById(data.sessionId);
-      validateGameCompletion(current, userId, data.score, new Date());
+      if (current?.status === GameSessionStatus.Completed && String(current.user) === String(userId)) {
+        // Duplicate submission: same stored outcome, no second voucher.
+        return this.resultFromSession(current, gameInfo);
+      }
+      validateGameCompletion(current, userId, data.score, new Date(), maxScore);
       throw new AppError('Phiên chơi đã kết thúc', 400);
     }
 
-    let reward: { code: string; discount: number; expiresAt: Date } | null = null;
+    try {
+      return await this.issueReward(session, gameInfo);
+    } catch (error) {
+      // Nothing was issued — reopen the play so the customer can retry.
+      await GameSession.updateOne(
+        { _id: session._id, status: GameSessionStatus.Completed, rewardCoupon: null },
+        { $set: { status: GameSessionStatus.Active, completedAt: null } },
+      );
+      throw error;
+    }
+  }
 
-    const tier = tierForScore(data.score);
-    if (tier) {
-      const code = `REWARD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
-      const expiresAt = new Date(Date.now() + REWARD_COUPON_EXPIRY_DAYS * 24 * 60 * 60 * 1000);
+  private resultFromSession(
+    session: Pick<IGameSession, 'score' | 'rewardSnapshot' | 'rewardSkipped'>,
+    game: AssignedGameInfo | null,
+  ): GameResultPayload {
+    return {
+      score: session.score ?? 0,
+      game,
+      reward: session.rewardSnapshot ? snapshotToReward(session.rewardSnapshot) : null,
+      rewardSkipped: session.rewardSkipped ?? null,
+    };
+  }
 
-      const userCoupon = await UserCoupon.create({
-        user: userId,
-        code,
-        discount: tier.percent,
-        type: tier.type,
-        orderId: session.order,
-        source: UserCouponSource.Game,
-        expiresAt,
-      });
-
-      session.rewardCoupon = userCoupon._id;
+  private async issueReward(
+    session: HydratedDocument<IGameSession>,
+    game: AssignedGameInfo | null,
+  ): Promise<GameResultPayload> {
+    // Test plays (order === null) never mint vouchers.
+    if (!session.order) {
+      session.rewardSkipped = 'test-play';
       await session.save();
-      reward = { code, discount: tier.percent, expiresAt };
+      return this.resultFromSession(session, game);
     }
 
-    return { score: data.score, reward };
+    if (!session.rewardTier) {
+      session.rewardSkipped = session.rewardSkipped ?? 'no-available-tier';
+      await session.save();
+      return this.resultFromSession(session, game);
+    }
+
+    const tier = (await GameRewardTier.findById(session.rewardTier)) as TierDoc | null;
+    const draft = tier ? voucherDraftFor(toTierLike(tier)) : null;
+    if (!tier || !draft) {
+      session.rewardSkipped = 'no-reward-tier';
+      await session.save();
+      return this.resultFromSession(session, game);
+    }
+
+    // Conditional atomic stock claim: `issued < stock`, or unlimited (stock null).
+    const claimed = await GameRewardTier.findOneAndUpdate(
+      {
+        _id: tier._id,
+        active: true,
+        $or: [{ stock: null }, { $expr: { $lt: ['$issued', '$stock'] } }],
+      },
+      { $inc: { issued: 1 } },
+      { new: true },
+    );
+    if (!claimed) {
+      session.rewardSkipped = 'stock-exhausted';
+      await session.save();
+      return this.resultFromSession(session, game);
+    }
+
+    let voucherId: string | null = null;
+    try {
+      const { code, coupon } = await this.mintVoucher(session, draft);
+      voucherId = String(coupon._id);
+      session.rewardCoupon = coupon._id;
+      session.rewardSnapshot = {
+        code,
+        label: draft.label,
+        type: draft.type,
+        value: draft.value,
+        minOrder: draft.minOrder,
+        maxDiscount: draft.maxDiscount,
+        expiresAt: draft.expiresAt,
+      };
+      session.rewardSkipped = null;
+      await session.save();
+      return this.resultFromSession(session, game);
+    } catch (error) {
+      if (voucherId) {
+        await UserCoupon.deleteOne({ _id: voucherId });
+      }
+      await GameRewardTier.updateOne({ _id: tier._id }, { $inc: { issued: -1 } });
+      throw error;
+    }
+  }
+
+  /** Server-generated code; retried on the (rare) unique-code collision. */
+  private async mintVoucher(
+    session: IGameSession,
+    draft: NonNullable<ReturnType<typeof voucherDraftFor>>,
+  ) {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const code = `REWARD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+      try {
+        const coupon = await UserCoupon.create({
+          user: session.user,
+          code,
+          discount: draft.value,
+          type: draft.type,
+          minOrder: draft.minOrder,
+          maxDiscount: draft.maxDiscount,
+          orderId: session.order,
+          game: session.game,
+          rewardTier: session.rewardTier,
+          label: draft.label,
+          source: UserCouponSource.Game,
+          expiresAt: draft.expiresAt,
+        });
+        return { code, coupon };
+      } catch (error) {
+        if (!isDuplicateKey(error) || attempt === 4) throw error;
+      }
+    }
+    throw new AppError('Không thể tạo mã giảm giá, vui lòng thử lại', 500);
   }
 
   async getMyCoupons(userId: string) {
-    const coupons = await UserCoupon.find({
-      user: userId,
-    }).sort({ createdAt: -1 });
-
-    return coupons;
+    return UserCoupon.find({ user: userId }).sort({ createdAt: -1 });
   }
 }
 

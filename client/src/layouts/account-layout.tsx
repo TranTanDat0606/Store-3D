@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
-  ChevronRight,
   Headset,
   Heart,
   LayoutDashboard,
@@ -18,27 +17,25 @@ import { orderApi, rewardApi } from '@/services'
 import { cn, resolveImageUrl } from '@/lib'
 
 /**
- * Plan 4 T7 — shared account shell (design `account-orders.html` / `account-profile.html`
- * sidebar + breadcrumb; `account-dashboard.html` uses the same shell with a 4/8 column
- * split — the orders/profile 4 (xl:3) / 8 (xl:9) split is used as the shared variant).
+ * Shared account shell — rebuilt from the Figma account frames
+ * (`47:30210` "Thông tin tài khoản & Địa chỉ", `36:14252` orders, `47:29981`
+ * wishlist): inline breadcrumb, page title + subtitle above a 260px sidebar
+ * column and the routed content column.
  *
- * The 3 screens' sidebars disagree on labels/order; ONE set is used (logged deviation):
- *   Tổng quan tài khoản / Đơn hàng của tôi / Mã giảm giá & Ưu đãi / Sản phẩm yêu thích /
- *   Hồ sơ cá nhân / Đổi mật khẩu & Bảo mật / Đăng xuất
- * — orders-screen wording, "Hồ sơ cá nhân" (profile screen's own active label) because
- * decision #7 removed the address book (no `/sổ địa chỉ` screen exists).
+ * The Figma account screens merge profile + password + address book into one
+ * page; the app keeps its existing route split (`ho-so` / `mat-khau`), so the
+ * sidebar keeps both entries.
  *
- * Nav badges = REAL counts only: orders total (`GET /orders/mine` pagination.total),
- * available coupons (`GET /rewards/my-coupons`, same available rule as coupons-page),
- * wishlist length (WishlistContext). Badge hidden when 0 / on fetch failure.
+ * Nav badges = REAL counts only: orders total (`GET /orders/mine`
+ * pagination.total), available coupons (`GET /rewards/my-coupons`, same
+ * available rule as coupons-page), wishlist length (WishlistContext). Badge
+ * hidden when 0 / on fetch failure.
  *
- * §5 settings-driven: the support box renders only when `settings.hotline` is present;
- * hours row only when `settings.supportHours` is present (hide-on-absent).
+ * §5 settings-driven: the support box renders only when `settings.hotline` is
+ * present; hours row only when `settings.supportHours` is present.
  *
- * Omitted from design (no API source — logged): loyalty points box ("Điểm tích lũy"),
- * member ID line ("ID: ST3D-88291").
- *
- * T8 pages (wishlist/coupons) mount through the same `<Outlet />` untouched.
+ * Omitted from design (no API source — logged): loyalty points box ("Điểm
+ * tích lũy"), member ID line ("ID: ST3D-88291"), address-book card.
  */
 
 const navItems = [
@@ -50,19 +47,67 @@ const navItems = [
   { to: '/tai-khoan/mat-khau', label: 'Đổi mật khẩu & Bảo mật', icon: Lock },
 ]
 
-// Breadcrumb labels, longest prefix first so `/tai-khoan/don-hang/:id` resolves to the list.
-const breadcrumbLabels: Array<[string, string]> = [
-  ['/tai-khoan/don-hang', 'Đơn hàng của tôi'],
-  ['/tai-khoan/yeu-thich', 'Sản phẩm yêu thích'],
-  ['/tai-khoan/ma-giam-gia', 'Mã giảm giá & Ưu đãi'],
-  ['/tai-khoan/ho-so', 'Hồ sơ cá nhân'],
-  ['/tai-khoan/mat-khau', 'Đổi mật khẩu & Bảo mật'],
-  ['/tai-khoan', 'Tổng quan tài khoản'],
+// Longest prefix first so `/tai-khoan/don-hang/:id` resolves to the list entry.
+const routeMeta: Array<[string, { breadcrumb: string; title: string; subtitle: string }]> = [
+  [
+    '/tai-khoan/don-hang',
+    {
+      breadcrumb: 'Đơn hàng của tôi',
+      title: 'Đơn hàng của tôi',
+      subtitle: 'Theo dõi trạng thái và lịch sử đơn hàng của bạn.',
+    },
+  ],
+  [
+    '/tai-khoan/yeu-thich',
+    {
+      breadcrumb: 'Sản phẩm yêu thích',
+      title: 'Sản phẩm yêu thích',
+      subtitle: 'Bộ sưu tập mô hình bạn đã lưu để xem lại sau.',
+    },
+  ],
+  [
+    '/tai-khoan/ma-giam-gia',
+    {
+      breadcrumb: 'Mã giảm giá & Ưu đãi',
+      title: 'Mã giảm giá của tôi',
+      subtitle: 'Quản lý và áp dụng mã ưu đãi cho các đơn hàng của bạn.',
+    },
+  ],
+  [
+    '/tai-khoan/ho-so',
+    {
+      breadcrumb: 'Hồ sơ cá nhân',
+      title: 'Thông tin tài khoản & Địa chỉ',
+      subtitle: 'Cập nhật hồ sơ, bảo vệ tài khoản và quản lý địa chỉ nhận hàng.',
+    },
+  ],
+  [
+    '/tai-khoan/mat-khau',
+    {
+      breadcrumb: 'Đổi mật khẩu & Bảo mật',
+      title: 'Đổi mật khẩu & Bảo mật',
+      subtitle: 'Cập nhật mật khẩu để bảo vệ tài khoản của bạn.',
+    },
+  ],
+  [
+    '/tai-khoan',
+    {
+      breadcrumb: 'Tổng quan tài khoản',
+      title: 'Tổng quan tài khoản',
+      subtitle: 'Theo dõi đơn hàng, ưu đãi và hoạt động tài khoản của bạn.',
+    },
+  ],
 ]
 
-function currentBreadcrumb(pathname: string): string {
-  const hit = breadcrumbLabels.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`))
-  return hit?.[1] ?? 'Tài khoản của tôi'
+function currentRoute(pathname: string) {
+  const hit = routeMeta.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+  return (
+    hit?.[1] ?? {
+      breadcrumb: 'Tài khoản của tôi',
+      title: 'Tài khoản của tôi',
+      subtitle: 'Quản lý thông tin và hoạt động tài khoản của bạn.',
+    }
+  )
 }
 
 export function AccountLayout() {
@@ -102,66 +147,68 @@ export function AccountLayout() {
     wishlist: wishlist.length,
   }
 
-  const roleLabel = user?.role === 'admin' ? 'Quản trị viên' : 'Khách hàng'
   const initial = user?.fullname?.trim().charAt(0)?.toUpperCase() ?? '?'
+  const meta = currentRoute(pathname)
 
   return (
-    <div className="w-full">
-      {/* ================= BREADCRUMB ================= */}
-      <section className="border-border/60 bg-muted/40 w-full border-b">
-        <nav
-          aria-label="Đường dẫn trang"
-          className="text-muted-foreground mx-auto flex w-full max-w-7xl items-center gap-2 px-4 py-3 text-xs md:px-8"
-        >
-          <Link to="/" className="hover:text-primary flex items-center gap-1 transition-colors">
-            Trang chủ
-          </Link>
-          <ChevronRight className="size-3" />
-          <Link to="/tai-khoan" className="hover:text-primary transition-colors">
-            Tài khoản của tôi
-          </Link>
-          <ChevronRight className="size-3" />
-          <span className="text-primary font-medium">{currentBreadcrumb(pathname)}</span>
-        </nav>
-      </section>
+    <div className="mx-auto w-full max-w-[1520px] px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+      {/* Breadcrumb — inline per the Figma account frames (no grey band) */}
+      <nav
+        aria-label="Đường dẫn trang"
+        className="flex flex-wrap items-center gap-2 text-[13px] leading-5"
+      >
+        <Link to="/" className="text-[#6B7280] transition-colors hover:text-primary">
+          Trang chủ
+        </Link>
+        <span className="text-[#D1D5DB]">/</span>
+        <Link to="/tai-khoan" className="text-[#6B7280] transition-colors hover:text-primary">
+          Tài khoản
+        </Link>
+        <span className="text-[#D1D5DB]">/</span>
+        <span className="text-[#111827]">{meta.breadcrumb}</span>
+      </nav>
 
-      {/* ================= MAIN ACCOUNT SHELL ================= */}
-      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-8 px-4 py-6 md:px-8 lg:grid-cols-12">
+      {/* Page title (Figma: spans above both columns) */}
+      <div className="mt-3">
+        <h1 className="text-[28px] leading-9 font-bold text-[#111827] sm:text-[34px] sm:leading-[42px]">
+          {meta.title}
+        </h1>
+        <p className="mt-2 text-[14px] leading-6 text-[#6B7280]">{meta.subtitle}</p>
+      </div>
+
+      <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
         {/* ---------- LEFT SIDEBAR ---------- */}
-        <aside className="flex flex-col gap-5 lg:col-span-4 xl:col-span-3">
-          {/* Profile identity card (real user data only) */}
-          <div className="border-border bg-card relative overflow-hidden rounded-xl border p-5">
-            <div className="flex items-center gap-3.5">
-              <div className="border-primary/60 relative size-14 shrink-0 overflow-hidden rounded-full border-2">
-                {user?.avatar ? (
-                  <img
-                    src={resolveImageUrl(user.avatar)}
-                    alt=""
-                    className="size-full object-cover"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                ) : (
-                  <div className="bg-muted text-primary flex size-full items-center justify-center text-lg font-bold">
-                    {initial}
-                  </div>
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <h3 className="text-foreground truncate text-sm font-bold">{user?.fullname}</h3>
-                  <span className="border-primary/40 bg-primary/10 text-primary rounded-full border px-2 py-0.5 text-[10px] font-semibold">
-                    {roleLabel}
-                  </span>
+        <aside className="flex flex-col gap-5 lg:sticky lg:top-24">
+          {/* Identity (real user data only) */}
+          <div className="flex items-center gap-3 px-1">
+            <div className="bg-primary/10 text-primary relative size-12 shrink-0 overflow-hidden rounded-full">
+              {user?.avatar ? (
+                <img
+                  src={resolveImageUrl(user.avatar)}
+                  alt=""
+                  className="size-full object-cover"
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                <div className="flex size-full items-center justify-center text-[15px] font-bold">
+                  {initial}
                 </div>
-                <p className="text-muted-foreground truncate text-xs">{user?.email}</p>
-              </div>
+              )}
             </div>
-            {/* Omitted (no API source): "Điểm tích lũy" points box + "ID: ST3D-…" member ID line. */}
+            <div className="min-w-0">
+              <p className="truncate text-[14px] leading-5 font-bold text-[#111827]">
+                {user?.fullname}
+              </p>
+              <p className="text-[12px] leading-4 text-[#6B7280]">Tài khoản của bạn</p>
+            </div>
           </div>
 
-          {/* Navigation menu (labels verbatim per design) */}
-          <nav aria-label="Điều hướng tài khoản" className="border-border bg-card rounded-xl border p-3">
+          {/* Navigation — active row = light red fill + red text (Figma) */}
+          <nav
+            aria-label="Điều hướng tài khoản"
+            className="rounded-xl border border-[#E5E7EB] bg-white p-2.5"
+          >
             <div className="flex flex-col gap-1">
               {navItems.map((item) => {
                 const count = item.badge ? badges[item.badge] : null
@@ -172,40 +219,33 @@ export function AccountLayout() {
                     end={item.end}
                     className={({ isActive }) =>
                       cn(
-                        'flex min-h-11 items-center justify-between gap-2 rounded-lg border-l-4 px-3.5 py-3 text-sm font-medium transition-colors',
+                        'flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-[14px] leading-5 transition-colors',
                         isActive
-                          ? 'border-primary bg-primary/10 text-primary font-semibold'
-                          : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'
+                          ? 'bg-primary/10 text-primary font-semibold'
+                          : 'text-[#4B5563] hover:bg-[#F9FAFB] hover:text-[#111827]',
                       )
                     }
                   >
                     <span className="flex min-w-0 items-center gap-3">
-                      <item.icon className="size-4 shrink-0" />
+                      <item.icon className="size-[18px] shrink-0" />
                       <span className="truncate">{item.label}</span>
                     </span>
                     {count !== null && count > 0 ? (
-                      <span
-                        className={cn(
-                          'rounded-full px-2 py-0.5 text-[11px] font-bold',
-                          'bg-muted text-foreground'
-                        )}
-                      >
+                      <span className="rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[11px] font-bold text-[#4B5563]">
                         {count}
                       </span>
-                    ) : (
-                      <ChevronRight className="size-3.5 shrink-0 opacity-40" />
-                    )}
+                    ) : null}
                   </NavLink>
                 )
               })}
             </div>
-            <div className="mt-1 border-t border-border/60 pt-2">
+            <div className="mt-2 border-t border-[#E5E7EB] pt-2">
               <button
                 type="button"
                 onClick={() => void logout()}
-                className="text-destructive hover:bg-destructive/10 flex min-h-11 w-full items-center gap-3 rounded-lg px-3.5 py-3 text-sm font-medium transition-colors"
+                className="text-primary hover:bg-primary/10 flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] leading-5 font-medium transition-colors"
               >
-                <LogOut className="size-4" />
+                <LogOut className="size-[18px]" />
                 Đăng xuất
               </button>
             </div>
@@ -213,36 +253,35 @@ export function AccountLayout() {
 
           {/* Support box — §5 settings-driven hide-on-absent (hotline gate) */}
           {settings.hotline && (
-            <div className="border-border bg-card rounded-xl border p-5">
-              <div className="text-secondary flex items-center gap-2 text-xs font-semibold tracking-wider">
+            <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
+              <div className="text-primary flex items-center gap-2 text-[12px] font-semibold tracking-wider uppercase">
                 <Headset className="size-4" />
-                HỖ TRỢ KỸ THUẬT IN 3D
+                Hỗ trợ kỹ thuật in 3D
               </div>
-              <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
-                Tư vấn vật liệu in <span className="text-foreground font-medium">Resin 8K, PLA, PETG</span> và
-                scale tỷ lệ mô hình kiến trúc, figurine.
+              <p className="mt-2 text-[12px] leading-5 text-[#6B7280]">
+                Tư vấn vật liệu in{' '}
+                <span className="font-medium text-[#111827]">Resin 8K, PLA, PETG</span> và scale tỷ lệ
+                mô hình kiến trúc, figurine.
               </p>
-              <div className="border-border bg-muted mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2.5">
-                <div>
-                  <p className="text-muted-foreground text-[10px]">
-                    {settings.supportHours ? `Hotline (${settings.supportHours})` : 'Hotline'}
-                  </p>
-                  <p className="text-primary font-mono text-xs font-bold">{settings.hotline}</p>
-                </div>
-                <Link
-                  to="/lien-he"
-                  className="border-border bg-muted-foreground/10 hover:bg-primary hover:text-primary-foreground rounded-lg border px-3 py-2 text-xs font-medium text-foreground transition-colors"
-                >
-                  Cần hỗ trợ in 3D riêng?
-                </Link>
+              <div className="mt-3 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-2.5">
+                <p className="text-[10px] text-[#6B7280]">
+                  {settings.supportHours ? `Hotline (${settings.supportHours})` : 'Hotline'}
+                </p>
+                <p className="text-primary font-mono text-[12px] font-bold">{settings.hotline}</p>
               </div>
+              <Link
+                to="/lien-he"
+                className="mt-3 inline-flex text-[12px] font-semibold text-[#111827] transition-colors hover:text-primary"
+              >
+                Cần hỗ trợ in 3D riêng?
+              </Link>
             </div>
           )}
         </aside>
 
         {/* ---------- RIGHT CONTENT ---------- (`<div>`, not `<main>`: the site
             shell in main-layout.tsx already owns the page's single `<main>`) */}
-        <div className="min-w-0 lg:col-span-8 xl:col-span-9">
+        <div className="min-w-0">
           <Outlet />
         </div>
       </div>

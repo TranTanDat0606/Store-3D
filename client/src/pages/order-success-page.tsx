@@ -1,18 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  BadgeCheck,
-  Box,
+  ArrowRight,
   CheckCircle2,
   ChevronRight,
   ClipboardList,
-  Clock,
   Copy,
-  Home,
-  Package,
-  Route,
-  ShoppingBag,
-  Store,
+  Headset,
   Truck,
 } from 'lucide-react'
 import { orderApi } from '@/services'
@@ -64,45 +58,6 @@ const PAYMENT_LABELS: Record<PaymentStatus, string> = {
   unpaid: 'Chưa thanh toán',
   pending_payment: 'Chờ thanh toán',
 }
-
-const STEP_ACTIVE_INDEX: Record<OrderStatus, number> = {
-  pending: 0,
-  confirmed: 1,
-  shipping: 2,
-  completed: 3,
-  cancelled: -1,
-}
-
-const ORDER_STEPS = [
-  {
-    n: '01',
-    title: 'Chờ xác nhận',
-    desc: 'Đội ngũ kỹ thuật viên kiểm tra đơn và liên hệ qua điện thoại trong 24h.',
-    foot: 'Đang tiếp nhận thông tin',
-    icon: null,
-  },
-  {
-    n: '02',
-    title: 'Đã xác nhận',
-    desc: 'Duyệt file 3D, cắt layer vi mô & lên lịch in chi tiết tinh xảo.',
-    foot: 'Dự kiến: Sau khi gọi xác nhận',
-    icon: Clock,
-  },
-  {
-    n: '03',
-    title: 'Đang giao',
-    desc: 'Đóng gói chống sốc 3 lớp & bàn giao đơn vị vận chuyển hỏa tốc.',
-    foot: 'Giao từ 1 - 3 ngày làm việc',
-    icon: Truck,
-  },
-  {
-    n: '04',
-    title: 'Hoàn tất',
-    desc: 'Đồng kiểm tra độ nét mô hình, thanh toán COD và nhận hàng.',
-    foot: 'Kèm phiếu bảo hành 1 đổi 1',
-    icon: BadgeCheck,
-  },
-] as const
 
 function StatusChip({ status }: { status: OrderStatus }) {
   return (
@@ -200,7 +155,6 @@ export default function OrderSuccessPage() {
   }
 
   const orderCode = order.payment.orderCode ?? `#${order._id.slice(-8).toUpperCase()}`
-  const activeStep = STEP_ACTIVE_INDEX[order.status] ?? 0
   const isCancelled = order.status === 'cancelled'
 
   const copyOrderCode = async () => {
@@ -214,405 +168,330 @@ export default function OrderSuccessPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 md:px-8 md:py-12">
-      {/* ==================== BREADCRUMB ==================== */}
-      <nav aria-label="Breadcrumb" className="text-muted-foreground mb-8 flex items-center gap-2 text-xs">
-        <Link to="/" className="transition-colors hover:text-primary">
-          Trang chủ
-        </Link>
-        <ChevronRight className="size-3" />
-        <Link to="/thanh-toan" className="transition-colors hover:text-primary">
-          Thanh toán
-        </Link>
-        <ChevronRight className="size-3" />
-        <span className="text-primary font-medium">Đặt hàng thành công</span>
-      </nav>
-
-      {/* ==================== CENTERED HERO SUCCESS ==================== */}
-      <section className="mx-auto mb-12 max-w-3xl text-center">
-        <div className="border-primary bg-muted relative mx-auto mb-6 inline-flex h-20 w-20 items-center justify-center rounded-full border-2 shadow-[0_0_25px] shadow-primary/28 md:h-24 md:w-24">
-          <CheckCircle2 className="text-primary size-10 md:size-14" />
-          <div className="border-primary/30 pointer-events-none absolute -inset-1 animate-pulse rounded-full border" />
+    <div className="mx-auto w-full max-w-[1240px] px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+      {/* ==================== STEPPER (flow complete) ==================== */}
+      <div className="flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 py-4 sm:gap-4 sm:px-6">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <span className="bg-primary flex size-5 shrink-0 items-center justify-center rounded-full text-white sm:size-7">
+            <CheckCircle2 className="size-3 sm:size-4" aria-hidden />
+          </span>
+          <span className="text-[12px] leading-5 font-semibold whitespace-nowrap text-[#111827] sm:text-[13px]">
+            Giỏ hàng
+          </span>
         </div>
-        <h1 className="text-foreground mb-3 text-3xl font-extrabold tracking-tight md:text-5xl">
+        <span className="bg-primary/30 h-px min-w-2 flex-1" />
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <span className="bg-primary flex size-5 shrink-0 items-center justify-center rounded-full text-white sm:size-7">
+            <CheckCircle2 className="size-3 sm:size-4" aria-hidden />
+          </span>
+          <span className="text-[12px] leading-5 font-semibold whitespace-nowrap text-[#111827] sm:text-[13px]">
+            Thanh toán
+          </span>
+        </div>
+        <span className="bg-primary/30 h-px min-w-2 flex-1" />
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <span className="bg-primary flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white sm:size-7 sm:text-[12px]">
+            3
+          </span>
+          <span className="text-[12px] leading-5 font-semibold whitespace-nowrap text-[#111827] sm:text-[13px]">
+            Hoàn tất
+          </span>
+        </div>
+      </div>
+
+      {/* ==================== SUCCESS HERO ==================== */}
+      <section className="mx-auto mt-10 max-w-2xl text-center">
+        <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-[#ECFDF5]">
+          <CheckCircle2 className="size-8 text-[#16A34A]" aria-hidden />
+        </div>
+        <h1 className="mt-5 text-[30px] leading-10 font-bold text-[#111827] sm:text-[34px] sm:leading-[42px]">
           Đặt hàng thành công!
         </h1>
-        <p className="text-muted-foreground mx-auto mb-6 max-w-xl text-sm leading-relaxed md:text-base">
-          Cảm ơn bạn đã lựa chọn 3D RUBY. Chúng tôi sẽ liên hệ xác nhận trong 24h và bắt đầu quy
-          trình chế tác mô hình.
+        <p className="mt-3 text-[14px] leading-6 text-[#6B7280]">
+          Cảm ơn {order.customer.name}! Một hành trình lắp ghép mới đang chờ bạn.
         </p>
-        {/* Order Code Badge Bar */}
-        <div className="bg-card border-border inline-flex flex-wrap items-center justify-center gap-3 rounded-xl border px-5 py-3 shadow-inner">
-          <span className="text-muted-foreground text-xs font-semibold uppercase tracking-wider">
-            Mã đơn hàng:
-          </span>
-          <span className="text-primary font-mono text-lg font-bold tracking-wider md:text-xl">
-            {orderCode}
-          </span>
-          <button
-            type="button"
-            onClick={() => void copyOrderCode()}
-            title="Sao chép mã đơn"
-            aria-label="Sao chép mã đơn hàng"
-            className={cn(
-              'border-border bg-muted text-foreground hover:bg-muted/70 flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors',
-              copied && 'text-primary'
-            )}
+        {/* Deviation (logged): design's "Thông tin đơn hàng đã được gửi đến <email>"
+            line omitted — the server only sends email on payment success, not on
+            order creation; showing it would be a fabricated claim. */}
+        <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <Link
+            to={`/tai-khoan/don-hang/${order._id}`}
+            className="bg-primary hover:bg-primary/90 inline-flex h-11 w-full items-center justify-center rounded-lg px-6 text-[13px] font-semibold text-white transition-colors sm:w-auto"
           >
-            <Copy className="size-3.5" />
-            <span>{copied ? 'Đã chép!' : 'Sao chép'}</span>
-          </button>
-          <StatusChip status={order.status} />
+            Xem đơn hàng
+          </Link>
+          <Link
+            to="/san-pham"
+            className="inline-flex h-11 w-full items-center justify-center rounded-lg border border-[#E5E7EB] px-6 text-[13px] font-semibold text-[#111827] transition-colors hover:border-primary hover:text-primary sm:w-auto"
+          >
+            Tiếp tục mua sắm
+          </Link>
         </div>
-        {/* Deviation (logged): design's "Hóa đơn điện tử… đã gửi tới <email>" line omitted —
-            the server only sends email on payment success (paymentService), not on order
-            creation; showing it would be a fabricated claim. */}
-      </section>
 
-      {isCancelled && (
-        <div className="border-destructive/40 bg-destructive/10 text-destructive mb-8 rounded-xl border p-4 text-center text-sm font-semibold">
-          Đơn hàng đã bị hủy
-        </div>
-      )}
-
-      {/* ==================== ORDER STATUS TIMELINE (4 STEPS) ==================== */}
-      <section className="bg-card border-border mb-10 rounded-2xl border p-6 shadow-lg md:p-8">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <ClipboardList className="text-primary size-5" />
-            <h2 className="text-base font-bold md:text-lg">Tiến trình xử lý đơn hàng</h2>
+        {isCancelled && (
+          <div className="mt-6 rounded-lg border border-[#FEE2E2] bg-[#FEF2F2] px-4 py-3 text-[13px] font-semibold text-[#B91C1C]">
+            Đơn hàng đã bị hủy
           </div>
-          <span className="text-muted-foreground text-xs">
-            Cập nhật: <span className="text-foreground">{formatDateTime(order.updatedAt)}</span>
-          </span>
-        </div>
-        <div className="relative grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {ORDER_STEPS.map((step, idx) => {
-            const isActive = idx === activeStep && !isCancelled
-            const Icon = step.icon
-            return (
-              <div
-                key={step.n}
-                className={cn(
-                  'flex flex-col justify-between rounded-xl border p-4',
-                  isActive
-                    ? 'border-primary/70 bg-muted shadow-[0_0_12px] shadow-primary/20'
-                    : 'border-border bg-muted/40 opacity-80'
-                )}
-              >
-                <div>
-                  <div className="mb-3 flex items-center justify-between">
-                    <span
-                      className={cn(
-                        'flex size-8 items-center justify-center rounded-lg font-mono text-xs font-bold',
-                        isActive ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
-                      )}
-                    >
-                      {step.n}
-                    </span>
-                    <span
-                      className={cn(
-                        'text-[11px] font-semibold uppercase tracking-wide',
-                        isActive ? 'text-primary' : 'text-muted-foreground'
-                      )}
-                    >
-                      {isActive ? 'Hiện tại' : `Bước ${idx + 1}`}
-                    </span>
-                  </div>
-                  <h3 className={cn('mb-1 text-sm font-bold', isActive ? 'text-primary' : '')}>
-                    {step.title}
-                  </h3>
-                  <p className="text-muted-foreground text-xs leading-relaxed">{step.desc}</p>
-                </div>
-                <div
-                  className={cn(
-                    'mt-3 flex items-center gap-1.5 border-t pt-2 text-[11px]',
-                    isActive ? 'border-primary/30 text-primary' : 'border-border/60 text-muted-foreground'
-                  )}
-                >
-                  {isActive && step.icon === null ? (
-                    <span className="bg-primary h-2 w-2 animate-pulse rounded-full" />
-                  ) : (
-                    Icon && <Icon className="size-3 shrink-0" />
-                  )}
-                  <span>{step.foot}</span>
-                </div>
-              </div>
-            )
-          })}
-        </div>
+        )}
       </section>
 
-      {/* ==================== BENTO GRID: MINI-SUMMARY & DELIVERY ==================== */}
-      <div className="mb-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Left 2 Cols: Order Item List */}
-        <div className="bg-card border-border rounded-2xl border p-6 lg:col-span-2">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-4">
-            <h2 className="flex items-center gap-2 text-base font-bold">
-              <Package className="text-primary size-5" />
-              Chi tiết mô hình đặt chế tác ({order.items.length})
-            </h2>
-            <span className="border-secondary/30 bg-secondary/10 text-secondary rounded-md border px-2.5 py-1 text-xs font-semibold">
-              FDM &amp; Resin 8K Ultra
+      {/* ==================== ORDER META BAR ==================== */}
+      <section className="mt-8 grid grid-cols-2 gap-y-4 rounded-xl border border-[#E5E7EB] bg-white px-5 py-4 sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-[#E5E7EB]">
+        <div className="sm:px-4 sm:first:pl-0">
+          <p className="text-[10px] font-semibold tracking-[0.08em] text-[#9CA3AF] uppercase">
+            Mã đơn hàng
+          </p>
+          <div className="mt-1 flex items-center gap-2">
+            <span className="font-mono text-[13px] leading-5 font-bold text-[#111827]">
+              {orderCode}
             </span>
-          </div>
-          {order.items.map((item, idx) => (
-            <div
-              key={item._id}
+            <button
+              type="button"
+              onClick={() => void copyOrderCode()}
+              title="Sao chép mã đơn"
+              aria-label="Sao chép mã đơn hàng"
               className={cn(
-                'flex flex-col items-start gap-4 py-3 sm:flex-row sm:items-center',
-                idx < order.items.length - 1 && 'border-b border-border/40'
+                'text-[#9CA3AF] transition-colors hover:text-primary',
+                copied && 'text-primary'
               )}
             >
-              <div className="bg-muted size-20 shrink-0 overflow-hidden rounded-xl border">
-                <img
-                  src={resolveImageUrl(item.image)}
-                  alt={item.name}
-                  loading="lazy"
-                  decoding="async"
-                  className="size-full object-cover"
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h4 className="truncate text-sm font-bold leading-snug">{item.name}</h4>
-                <p className="text-muted-foreground mt-0.5 text-xs">
-                  Số lượng: {String(item.quantity).padStart(2, '0')}
-                </p>
-              </div>
-              <div className="self-end sm:self-center sm:pl-4">
-                <span className="font-mono text-base font-bold text-primary">
-                  {formatCurrency(item.price)}
-                </span>
-              </div>
-            </div>
-          ))}
+              <Copy className="size-3.5" />
+            </button>
+          </div>
+          <span className="sr-only" aria-live="polite">
+            {copied ? 'Đã sao chép mã đơn hàng' : ''}
+          </span>
+        </div>
+        <div className="sm:px-4">
+          <p className="text-[10px] font-semibold tracking-[0.08em] text-[#9CA3AF] uppercase">
+            Ngày đặt hàng
+          </p>
+          <p className="mt-1 text-[13px] leading-5 font-medium text-[#111827]">
+            {formatDateTime(order.createdAt)}
+          </p>
+        </div>
+        <div className="sm:px-4">
+          <p className="text-[10px] font-semibold tracking-[0.08em] text-[#9CA3AF] uppercase">
+            Trạng thái
+          </p>
+          <div className="mt-1">
+            <StatusChip status={order.status} />
+          </div>
+        </div>
+        <div className="text-left sm:px-4 sm:pr-0 sm:text-right">
+          <p className="text-[10px] font-semibold tracking-[0.08em] text-[#9CA3AF] uppercase">
+            Tổng thanh toán
+          </p>
+          <p className="mt-1 text-[15px] leading-6 font-bold text-[#111827] tabular-nums">
+            {formatCurrency(order.total)}
+          </p>
+        </div>
+      </section>
 
-          {/* Payment Calculations — server order fields only (§3) */}
-          <div className="border-border/60 mt-4 space-y-2 border-t pt-4 text-xs">
-            <div className="text-muted-foreground flex justify-between">
-              <span>Tạm tính ({order.items.length} sản phẩm):</span>
-              <span className="font-mono">{formatCurrency(order.subtotal)}</span>
-            </div>
-            <div className="text-muted-foreground flex justify-between">
-              <span>Phí vận chuyển toàn quốc:</span>
-              <span className="text-success font-semibold">
-                {order.shipping === 0 ? 'Miễn phí (0₫)' : formatCurrency(order.shipping)}
+      <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
+        {/* ==================== LEFT: ITEMS + NEXT STEPS ==================== */}
+        <div className="flex min-w-0 flex-col gap-5">
+          <section className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-5 py-4">
+              <h2 className="text-[15px] leading-6 font-bold text-[#111827]">Sản phẩm đã đặt</h2>
+              <span className="text-[12px] leading-5 text-[#6B7280]">
+                {order.items.length} sản phẩm
               </span>
             </div>
-            {order.discount > 0 && (
-              /* Added row (logged deviation): screen has no discount line, but hiding the
-                 server discount would break the subtotal → total reconciliation. */
-              <div className="text-muted-foreground flex justify-between">
-                <span>Giảm giá voucher:</span>
-                <span className="text-destructive font-semibold">
-                  -{formatCurrency(order.discount)}
+            <div className="divide-y divide-[#F3F4F6] px-5">
+              {order.items.map((item) => {
+                const prod = typeof item.product === 'object' ? item.product : null
+                const category = prod && typeof prod.category === 'object' ? prod.category : null
+                return (
+                  <div
+                    key={item._id}
+                    className="flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="flex min-w-0 items-center gap-4">
+                      <div className="size-24 shrink-0 overflow-hidden rounded-lg border border-[#E5E7EB] bg-[#F9FAFB]">
+                        <img
+                          src={resolveImageUrl(item.image)}
+                          alt={item.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="size-full object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        {category && (
+                          <p className="text-[11px] leading-4 font-semibold tracking-[0.08em] text-[#6B7280] uppercase">
+                            {category.name}
+                          </p>
+                        )}
+                        <p className="mt-0.5 line-clamp-2 text-[15px] leading-6 font-semibold text-[#111827]">
+                          {item.name}
+                        </p>
+                        <p className="mt-1 text-[12px] leading-5 text-[#6B7280]">
+                          {prod?.material ? `${prod.material} · ` : ''}Số lượng: {item.quantity}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 text-[15px] leading-6 font-bold text-[#111827] tabular-nums sm:self-center">
+                      {formatCurrency(item.price * item.quantity)}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-[#E5E7EB] bg-white p-5">
+            <h2 className="text-[15px] leading-6 font-bold text-[#111827]">
+              Điều gì sẽ diễn ra tiếp theo?
+            </h2>
+            <div className="mt-4 space-y-4">
+              <div className="flex items-start gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#FAFAFA] text-[#6B7280]">
+                  <ClipboardList className="size-4" aria-hidden />
                 </span>
+                <div>
+                  <p className="text-[13px] leading-5 font-semibold text-[#111827]">
+                    Chúng tôi xác nhận đơn hàng
+                  </p>
+                  <p className="mt-0.5 text-[12px] leading-5 text-[#6B7280]">
+                    Bạn sẽ nhận email khi đơn hàng được xác nhận.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#FAFAFA] text-[#6B7280]">
+                  <Truck className="size-4" aria-hidden />
+                </span>
+                <div>
+                  <p className="text-[13px] leading-5 font-semibold text-[#111827]">
+                    Chuẩn bị và giao hàng
+                  </p>
+                  <p className="mt-0.5 text-[12px] leading-5 text-[#6B7280]">
+                    Theo dõi tiến trình trong mục Đơn hàng của tôi.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Existing gate preserved: mini-game only unlocks for completed orders. */}
+            {order.status === 'completed' && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-4">
+                <p className="text-[12px] leading-5 text-[#6B7280]">
+                  Đơn đã hoàn tất — chơi mini-game để nhận mã giảm giá.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setGameOpen(true)}
+                  className="bg-primary hover:bg-primary/90 inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[12px] font-semibold text-white transition-colors"
+                >
+                  Chơi ngay
+                  <ChevronRight className="size-3.5" aria-hidden />
+                </button>
               </div>
             )}
-            <div className="border-border flex items-center justify-between border-t pt-3 text-sm">
-              <span className="font-bold">Tổng cộng thanh toán:</span>
-              <span className="text-primary font-mono text-xl font-black md:text-2xl">
+          </section>
+        </div>
+
+        {/* ==================== RIGHT: DELIVERY + PAYMENT ==================== */}
+        <div className="flex min-w-0 flex-col gap-5">
+          <section className="rounded-xl border border-[#E5E7EB] bg-white p-5">
+            <h2 className="text-[15px] leading-6 font-bold text-[#111827]">Thông tin giao hàng</h2>
+            <div className="mt-3 space-y-1 text-[13px] leading-6 break-words text-[#4B5563]">
+              <p className="font-semibold text-[#111827]">{order.customer.name}</p>
+              <p>
+                {order.customer.phone} · {order.customer.email}
+              </p>
+              <p>{order.customer.address}</p>
+              <p>
+                Giao hàng tiêu chuẩn ·{' '}
+                {order.shipping > 0 ? formatCurrency(order.shipping) : 'Miễn phí'}
+              </p>
+            </div>
+            <div className="mt-3 border-t border-[#E5E7EB] pt-3">
+              <p className="text-[12px] leading-5 text-[#6B7280]">
+                Dự kiến 3–5 ngày làm việc sau khi xác nhận.
+              </p>
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-[#E5E7EB] bg-white p-5">
+            <h2 className="text-[15px] leading-6 font-bold text-[#111827]">Thanh toán</h2>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] pb-3">
+              <span className="text-[13px] leading-6 text-[#4B5563]">
+                {order.payment.method === 'cash'
+                  ? 'Thanh toán khi nhận hàng (COD)'
+                  : 'Chuyển khoản ngân hàng (VietQR)'}
+              </span>
+              <span
+                className={cn(
+                  'inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold',
+                  order.payment.status === 'paid'
+                    ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#16A34A]'
+                    : order.payment.status === 'pending_payment'
+                      ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]'
+                      : 'border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280]'
+                )}
+              >
+                {PAYMENT_LABELS[order.payment.status] ?? order.payment.status}
+              </span>
+            </div>
+
+            <dl className="mt-3 space-y-2 text-[13px] leading-6">
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-[#6B7280]">Tạm tính ({order.items.length} sản phẩm)</dt>
+                <dd className="text-[#111827] tabular-nums">{formatCurrency(order.subtotal)}</dd>
+              </div>
+              {order.discount > 0 && (
+                /* Added row (logged deviation): hiding the server discount would break
+                   the subtotal → total reconciliation. */
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-[#6B7280]">Giảm giá voucher</dt>
+                  <dd className="font-medium text-[#16A34A] tabular-nums">
+                    -{formatCurrency(order.discount)}
+                  </dd>
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-[#6B7280]">Phí giao hàng</dt>
+                <dd className="text-[#111827] tabular-nums">
+                  {order.shipping > 0 ? formatCurrency(order.shipping) : 'Miễn phí'}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#E5E7EB] pt-3">
+              <span className="text-[14px] font-semibold text-[#111827]">Tổng cộng</span>
+              <span className="text-[20px] leading-7 font-bold text-[#111827] tabular-nums">
                 {formatCurrency(order.total)}
               </span>
             </div>
-          </div>
+            <p className="mt-2 text-[11px] leading-4 text-[#9CA3AF]">
+              Tất cả giá được niêm yết bằng VNĐ.
+            </p>
+          </section>
         </div>
+      </div>
 
-        {/* Right 1 Col: Logistics & Payment Specs */}
-        <div className="space-y-6">
-          {/* Recipient & Delivery Info */}
-          <div className="bg-card border-border rounded-2xl border p-6">
-            <h3 className="mb-3 flex items-center gap-2 text-sm font-bold">
-              <Home className="text-secondary size-5" />
-              Địa chỉ nhận hàng
-            </h3>
-            <div className="space-y-1.5 text-xs">
-              <p className="text-sm font-bold">
-                {order.customer.name} <span className="font-normal">| {order.customer.phone}</span>
-              </p>
-              <p className="text-muted-foreground leading-relaxed">{order.customer.address}</p>
-              {/* Deviation (logged): design's "Giao giờ hành chính (8:30 – 17:30)" chip omitted —
-                  delivery hours are a business value not backed by settings (§5). */}
-            </div>
-          </div>
-
-          {/* Payment Method Box */}
-          <div className="bg-card border-border rounded-2xl border p-6">
-            <h3 className="mb-3 flex items-center gap-2 text-sm font-bold">
-              <CheckCircle2 className="text-primary size-5" />
-              Phương thức thanh toán
-            </h3>
-            {order.payment.method === 'cash' ? (
-              <>
-                <div className="border-border bg-muted mb-2 rounded-xl border p-3">
-                  <div className="mb-1 flex items-center justify-between">
-                    <span className="text-xs font-bold text-primary">
-                      Thanh toán khi nhận hàng (COD)
-                    </span>
-                    <CheckCircle2 className="text-primary size-4" />
-                  </div>
-                  <p className="text-muted-foreground text-[11px] leading-normal">
-                    Được đồng kiểm tra hàng trước khi thanh toán tiền mặt cho nhân viên giao hàng.
-                  </p>
-                </div>
-                <div className="flex items-center justify-between pt-1 text-[11px]">
-                  <span className="text-muted-foreground">Hỗ trợ chính sách:</span>
-                  <span className="font-medium">Đồng kiểm 100% khi nhận</span>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="border-border bg-muted mb-2 rounded-xl border p-3">
-                  <div className="mb-1 flex items-center justify-between">
-                    <span className="text-xs font-bold text-primary">Chuyển khoản VietQR</span>
-                    <CheckCircle2 className="text-primary size-4" />
-                  </div>
-                  <p className="text-muted-foreground text-[11px] leading-normal">
-                    Giao dịch đối soát thời gian thực qua hệ thống ngân hàng.
-                  </p>
-                </div>
-                <div className="flex items-center justify-between pt-1 text-[11px]">
-                  <span className="text-muted-foreground">Trạng thái thanh toán:</span>
-                  <span
-                    className={cn(
-                      'font-medium',
-                      order.payment.status === 'paid' ? 'text-success' : 'text-warning'
-                    )}
-                  >
-                    {PAYMENT_LABELS[order.payment.status] ?? order.payment.status}
-                  </span>
-                </div>
-              </>
+      {/* ==================== SUPPORT BAR ==================== */}
+      <section className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-white px-5 py-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-full">
+            <Headset className="size-4" aria-hidden />
+          </span>
+          <p className="text-[13px] leading-5 break-words text-[#4B5563]">
+            Bạn cần thay đổi thông tin hoặc có câu hỏi về đơn hàng?
+            {settings.hotline && (
+              <span className="ml-1 font-semibold text-[#111827]">{settings.hotline}</span>
             )}
-          </div>
+          </p>
         </div>
-      </div>
-
-      {/* ==================== CTA ROW ==================== */}
-      <div className="mb-12 flex flex-col items-center justify-center gap-4 sm:flex-row">
-        <Button size="lg" className="w-full sm:w-auto" asChild>
-          <Link to={`/tai-khoan/don-hang/${order._id}`}>
-            <Route className="size-4" />
-            Theo dõi đơn hàng
-          </Link>
-        </Button>
-        <Button size="lg" variant="outline" className="w-full sm:w-auto" asChild>
-          <Link to="/san-pham">
-            <Store className="size-4" />
-            Tiếp tục mua sắm
-          </Link>
-        </Button>
-      </div>
-
-      {/* ==================== PROMO & MINI-GAME TEASER ==================== */}
-      <div className="mb-12 grid grid-cols-1 gap-6 md:grid-cols-2">
-        {/* Promo Card 1: Review for Voucher */}
-        <div className="border-border/40 bg-gradient-to-br from-muted to-background rounded-2xl border p-6">
-          <div className="flex items-start gap-4">
-            <div className="bg-warning/10 border-warning/30 flex size-12 shrink-0 items-center justify-center rounded-xl border">
-              <ShoppingBag className="text-warning size-5" />
-            </div>
-            <div>
-              <span className="text-primary text-[10px] font-bold uppercase tracking-wider">
-                Đặc quyền người sưu tầm
-              </span>
-              <h3 className="mb-1.5 mt-0.5 text-sm font-bold md:text-base">
-                Đánh giá sản phẩm khi nhận hàng — nhận mã giảm giá
-              </h3>
-              <p className="text-muted-foreground text-xs leading-relaxed">
-                Chụp ảnh góc trưng bày mô hình và để lại cảm nhận sau khi nghiệm thu để nhận ngay mã
-                ưu đãi giảm 10% cho đơn hàng tiếp theo.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Mini-Game Teaser Card */}
-        <div className="border-secondary/30 bg-gradient-to-br from-muted to-background relative flex flex-col justify-between overflow-hidden rounded-2xl border p-6">
-          <div className="flex items-start gap-4">
-            <div className="bg-secondary/10 border-secondary/30 flex size-12 shrink-0 items-center justify-center rounded-xl border">
-              <Box className="text-secondary size-5" />
-            </div>
-            <div className="flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-secondary text-[10px] font-bold uppercase tracking-wider">
-                  Tương tác nhận quà
-                </span>
-                <span className="text-primary font-mono text-[10px] font-bold">REWARD CODES</span>
-              </div>
-              <h3 className="mb-1 mt-0.5 text-sm font-bold md:text-base">
-                Chơi mini-game nhận thưởng
-              </h3>
-              <p className="text-muted-foreground text-xs leading-relaxed">
-                Tích lũy từ 50 điểm trong game xếp khối 3D để đổi lấy mã giảm giá{' '}
-                <strong className="text-primary font-mono">REWARD</strong> (tối đa 200.000₫).
-              </p>
-            </div>
-          </div>
-          {/* Existing gate preserved: the game CTA only unlocks for completed orders
-              (server game session rules); design's "Chơi ngay" is omitted until then.
-              Deviation (logged): "Thời gian áp dụng đến hết tháng" line omitted — the
-              server reward coupon expiry is 14 days (config/rewards.ts). */}
-          {order.status === 'completed' && (
-            <div className="mt-4 flex justify-end border-t border-border/60 pt-3">
-              <button
-                type="button"
-                onClick={() => setGameOpen(true)}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors"
-              >
-                Chơi ngay
-                <ChevronRight className="size-4" />
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ==================== QUICK SUPPORT & COMMITMENT BOX ==================== */}
-      <section className="bg-muted/40 border-border mb-4 rounded-2xl border p-6 md:p-8">
-        <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-3">
-          {/* Col 1: Hotline (§5 settings-driven, hide-on-absent) */}
-          {settings.hotline && (
-            <div className="flex items-center gap-4">
-              <div className="bg-muted border-border flex size-12 items-center justify-center rounded-xl border">
-                <ShoppingBag className="text-primary size-5" />
-              </div>
-              <div>
-                <span className="text-muted-foreground text-xs">Hotline hỗ trợ đơn hàng</span>
-                <p className="font-mono text-lg font-bold text-primary">{settings.hotline}</p>
-                {settings.supportHours && (
-                  <span className="text-muted-foreground text-[11px]">
-                    Khung giờ: {settings.supportHours}
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-          {/* Col 2: Anti-Shock Packaging */}
-          <div className="flex items-center gap-4 border-t border-border pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-6">
-            <div className="bg-muted border-border flex size-12 items-center justify-center rounded-xl border">
-              <Package className="text-secondary size-5" />
-            </div>
-            <div>
-              <h4 className="text-xs font-bold">Đóng gói an toàn tuyệt đối</h4>
-              <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">
-                Bao bọc chống sốc 3 lớp định hình chuyên biệt cho mô hình chi tiết nhỏ.
-              </p>
-            </div>
-          </div>
-          {/* Col 3: 1 to 1 Guarantee */}
-          <div className="flex items-center gap-4 border-t border-border pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-6">
-            <div className="bg-muted border-border flex size-12 items-center justify-center rounded-xl border">
-              <BadgeCheck className="text-success size-5" />
-            </div>
-            <div>
-              <h4 className="text-xs font-bold">Bảo hành vận chuyển 100%</h4>
-              <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">
-                Cam kết 1 đổi 1 ngay lập tức nếu phát hiện nứt gãy trong quá trình giao nhận.
-              </p>
-            </div>
-          </div>
-        </div>
+        <Link
+          to="/lien-he"
+          className="text-primary inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold transition-colors hover:underline"
+        >
+          Liên hệ hỗ trợ
+          <ArrowRight className="size-3.5" aria-hidden />
+        </Link>
       </section>
 
       <Suspense fallback={null}>

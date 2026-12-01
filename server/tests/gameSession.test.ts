@@ -4,28 +4,25 @@ import { AppError, FORBIDDEN_MESSAGE } from '../src/utils/AppError';
 import { GameSession, GameSessionStatus } from '../src/models';
 import { rewardService } from '../src/services/rewardService';
 
-interface Task11Seams {
+interface CompletionSeams {
   validateGameCompletion: (
     session: { user: unknown; status: string; expiresAt: Date; order?: unknown } | null,
     userId: unknown,
     score: number,
     now: Date,
+    maxScore?: number,
   ) => { score: number };
-  tierForScore: (score: number) => { code: string; percent: number } | null;
 }
 
 /**
- * Loads the Task 11 seams lazily so this file still evaluates — and each title
- * fails on its own assertion, not on module resolution — before the seams
- * exist (the failing-first proof required by the plan).
+ * Loads the completion seam lazily so each title fails on its own assertion,
+ * not on module resolution.
  */
-async function loadSeams(): Promise<Task11Seams> {
+async function loadSeams(): Promise<CompletionSeams> {
   const mod = (await import('../src/services/rewardService')) as unknown as Record<string, unknown>;
-  const missing = ['validateGameCompletion', 'tierForScore'].filter(
-    (name) => typeof mod[name] !== 'function',
-  );
-  assert.deepEqual(missing, [], `Task 11 seams not implemented yet: ${missing.join(', ')}`);
-  return mod as unknown as Task11Seams;
+  const missing = ['validateGameCompletion'].filter((name) => typeof mod[name] !== 'function');
+  assert.deepEqual(missing, [], `seams not implemented yet: ${missing.join(', ')}`);
+  return mod as unknown as CompletionSeams;
 }
 
 const NOW = new Date('2026-10-17T10:00:00.000Z');
@@ -130,7 +127,7 @@ test('game completion rejects expired or non-active sessions (400)', async () =>
     );
   }
 
-  // Active but past its 5-minute window (expiry boundary: exactly now is out).
+  // Active but past its session window (expiry boundary: exactly now is out).
   assert.throws(
     () => validateGameCompletion(activeSession({ expiresAt: NOW }), ME, 100, NOW),
     (err: unknown) => isAppError(err, 400, 'Phiên chơi đã hết hạn'),
@@ -171,24 +168,19 @@ test('game completion rejects scores outside 0..200', async () => {
   assert.deepEqual(validateGameCompletion(activeSession(), ME, 200, NOW), { score: 200 });
 });
 
-// --- GAP-6: reward tiers mirror REWARD_TIERS at every boundary ---
+// --- per-game max score replaces the old global 200 ceiling ---
 
-test('tier mapping at score boundaries 49/50/60/99/100', async () => {
-  const { tierForScore } = await loadSeams();
+test('game completion uses the assigned game max score', async () => {
+  const { validateGameCompletion } = await loadSeams();
 
-  assert.equal(tierForScore(49), null, 'below the lowest tier earns nothing');
-  assert.equal(tierForScore(50)?.percent, 5);
-  assert.equal(tierForScore(60)?.percent, 10);
-  assert.equal(tierForScore(99)?.percent, 25, '99 falls into the 90-tier, not 100');
-  assert.equal(tierForScore(100)?.percent, 30);
-  assert.equal(tierForScore(200)?.percent, 30, 'max possible score keeps the top tier');
-
-  // Every tier is a percent reward (the 200.000₫ cap is applied at order time,
-  // not here).
-  for (const score of [50, 60, 70, 80, 90, 100, 200]) {
-    const tier = tierForScore(score);
-    assert.ok(tier, `score ${score} must map to a tier`);
-    assert.equal(typeof tier.percent, 'number');
-    assert.equal(typeof tier.code, 'string');
-  }
+  assert.deepEqual(validateGameCompletion(activeSession(), ME, 250, NOW, 500), { score: 250 });
+  assert.throws(
+    () => validateGameCompletion(activeSession(), ME, 251, NOW, 250),
+    (err: unknown) => isAppError(err, 400, 'Điểm tối đa 250'),
+  );
+  assert.throws(
+    () => validateGameCompletion(activeSession(), ME, 1.5, NOW, 500),
+    (err: unknown) => isAppError(err, 400, 'Điểm không hợp lệ'),
+  );
 });
+

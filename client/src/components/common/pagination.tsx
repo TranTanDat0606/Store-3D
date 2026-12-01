@@ -1,10 +1,13 @@
 import { Button } from '@/components/ui/button'
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { PaginationMeta } from '@/types'
 
 interface PaginationProps {
   meta: PaginationMeta
   onPageChange: (page: number) => void
+  /** Optional left-hand summary, e.g. "Hiển thị 1-3 trên 12 sản phẩm". */
+  summary?: ReactNode
 }
 
 function getPageItems(current: number, totalPages: number): (number | 'ellipsis')[] {
@@ -25,16 +28,13 @@ function getPageItems(current: number, totalPages: number): (number | 'ellipsis'
   return result
 }
 
-export function Pagination({ meta, onPageChange }: PaginationProps) {
+export function Pagination({ meta, onPageChange, summary }: PaginationProps) {
   const { page, totalPages, hasPrevPage, hasNextPage } = meta
 
-  if (totalPages <= 1) return null
+  if (totalPages <= 1 && !summary) return null
 
-  return (
-    <nav
-      aria-label="Phân trang"
-      className="flex items-center justify-center gap-1 py-6"
-    >
+  const controls = (
+    <nav aria-label="Phân trang" className="flex items-center justify-end gap-1">
       <Button
         variant="outline"
         size="icon"
@@ -93,4 +93,17 @@ export function Pagination({ meta, onPageChange }: PaginationProps) {
       </Button>
     </nav>
   )
+
+  /* Product-list frame (`47:29851`): result summary on the left, page controls
+     on the right of the same row. */
+  if (summary) {
+    return (
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+        <span className="text-[13px] leading-5 text-[#6B7280]">{summary}</span>
+        {totalPages > 1 && controls}
+      </div>
+    )
+  }
+
+  return <div className="py-6">{controls}</div>
 }

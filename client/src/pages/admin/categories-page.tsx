@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronRight, Inbox, Layers, Package, Pencil, Plus, RefreshCw, Search, SearchX, Trash2 } from 'lucide-react'
+import { Inbox, Layers, Package, Pencil, Plus, RefreshCw, Search, SearchX, Trash2 } from 'lucide-react'
 import { categoryApi } from '@/services'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { getErrorMessage } from '@/services/apiClient'
@@ -271,15 +271,8 @@ export default function AdminCategoriesPage() {
       {/* Header: breadcrumb (screen copy) + H1 + real count badge + description (screen copy verbatim — no mock numbers). */}
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
-          <nav className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-label="Đường dẫn trang">
-            <span>3D RUBY</span>
-            <ChevronRight className="size-3" />
-            <span>Kho hàng hóa</span>
-            <ChevronRight className="size-3" />
-            <span className="text-foreground">Danh mục sản phẩm</span>
-          </nav>
-          <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">Quản lý danh mục</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-[26px] leading-tight font-bold tracking-tight text-[#111827] lg:text-[30px]">Quản lý danh mục</h1>
             <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
               {loading ? '…' : stats.total} danh mục
             </span>

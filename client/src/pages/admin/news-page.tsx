@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bold,
   CheckCircle2,
-  ChevronRight,
   Code,
   Eye,
   EyeOff,
@@ -458,17 +457,10 @@ export default function AdminNewsPage() {
       {/* Header: breadcrumb (screen copy "STORE 3D › Truyền thông & Nội dung › Quản lý bài viết")
           + H1 + real count chips + description verbatim + primary CTA. */}
       <div className="min-w-0">
-        <nav className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground" aria-label="Đường dẫn trang">
-          <span>3D RUBY</span>
-          <ChevronRight className="size-3" />
-          <span>Truyền thông &amp; Nội dung</span>
-          <ChevronRight className="size-3" />
-          <span className="text-foreground">Quản lý bài viết</span>
-        </nav>
-        <div className="mt-1 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">Bài viết &amp; Cẩm nang 3D</h1>
+              <h1 className="text-[26px] leading-tight font-bold tracking-tight text-[#111827] lg:text-[30px]">Bài viết &amp; Cẩm nang 3D</h1>
               {/* Counts = real server totals (`pagination.total` on the admin list, decision #4). */}
               <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                 Tổng: {counts ? counts.total : '…'} bài
@@ -932,7 +924,7 @@ export default function AdminNewsPage() {
                           dangerouslySetInnerHTML={{ __html: previewHtml }}
                         />
                       ) : (
-                        <p className="text-sm text-muted-foreground">Chưa có nội dung để xem trước.</p>
+                        <p className="mt-2 text-[13px] leading-5 text-[#6B7280]">Chưa có nội dung để xem trước.</p>
                       )}
                     </div>
                   )}

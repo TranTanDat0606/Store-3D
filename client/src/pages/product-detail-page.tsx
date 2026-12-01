@@ -208,14 +208,13 @@ export default function ProductDetailPage() {
 
   // pb-32 (mobile): tránh sticky buy bar che nội dung/foot — per mobile-pdp screen
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-8 pb-32 sm:px-6 lg:pb-6">
+    <div className="mx-auto max-w-[1520px] px-4 pt-8 pb-32 sm:px-6 lg:px-10 lg:pb-6">
       <Breadcrumb
         className="mb-6"
         items={[
-          { label: 'Sản phẩm', href: '/san-pham' },
           ...(category
             ? [{ label: category.name, href: `/san-pham?categorySlug=${category.slug}` }]
-            : []),
+            : [{ label: 'Cửa hàng', href: '/san-pham' }]),
           { label: product.name },
         ]}
       />
@@ -260,21 +259,28 @@ export default function ProductDetailPage() {
         defaultTab={highlightReviewId ? 'reviews' : 'description'}
       />
 
-      {/* Related products */}
+      {/* Related products — frame `26:565`: "Có thể bạn cũng thích" + 2-up tiles */}
       {related.length > 0 && (
-        <section className="mt-12">
-          <div className="mb-6 flex items-center justify-between">
-            <h2 className="text-xl font-bold sm:text-2xl">Sản phẩm liên quan bạn có thể thích</h2>
+        <section className="mt-16">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-[24px] leading-8 font-bold text-[#111827] sm:text-[28px]">
+                Có thể bạn cũng thích
+              </h2>
+              <p className="mt-1 text-[14px] leading-6 text-[#6B7280]">
+                Khám phá thêm những bộ mô hình trong bộ sưu tập
+              </p>
+            </div>
             <Link
               to={category ? `/san-pham?categorySlug=${category.slug}` : '/san-pham'}
-              className="text-primary hover:text-primary/80 shrink-0 text-sm font-medium"
+              className="text-primary hover:text-primary/80 shrink-0 text-[13px] font-semibold"
             >
-              Xem tất cả →
+              Xem tất cả
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:mb-8 sm:mb-4 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             {related.map((p, i) => (
-              <ProductCard key={p._id} product={p} index={i} />
+              <ProductCard key={p._id} product={p} index={i} variant="tile" />
             ))}
           </div>
         </section>

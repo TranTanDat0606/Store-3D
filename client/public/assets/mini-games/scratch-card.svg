@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Minh họa thẻ cào bí mật">
+  <defs>
+    <linearGradient id="sc-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B0D12"/>
+      <stop offset="1" stop-color="#1F2937"/>
+    </linearGradient>
+    <radialGradient id="sc-glow" cx="50%" cy="45%" r="60%">
+      <stop offset="0" stop-color="#F59E0B" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sc-foil" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E2E8F0"/>
+      <stop offset=".45" stop-color="#94A3B8"/>
+      <stop offset=".6" stop-color="#CBD5E1"/>
+      <stop offset="1" stop-color="#64748B"/>
+    </linearGradient>
+    <pattern id="sc-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#F9FAFB" stroke-opacity=".06"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="360" fill="url(#sc-bg)"/>
+  <rect width="640" height="360" fill="url(#sc-grid)"/>
+  <rect width="640" height="360" fill="url(#sc-glow)"/>
+
+  <rect x="150" y="78" width="340" height="204" rx="22" fill="#0F172A" stroke="#F59E0B" stroke-width="5"/>
+  <rect x="170" y="98" width="300" height="164" rx="14" fill="url(#sc-foil)"/>
+  <path d="M170 98h300v164H170z" fill="#0B0D12" fill-opacity=".12"/>
+
+  <path d="M262 196c10-44 44-56 62-38 14 14 4 34 18 42 12 7 28 0 30 18 2 22-24 34-52 30-30-4-68-12-58-52Z" fill="#0F172A" stroke="#F59E0B" stroke-width="3"/>
+  <path d="M316 166 l9.4 19.8 21.6 3-15.6 15.3 3.7 21.5 -19.1-10.4 -19.1 10.4 3.7-21.5 -15.6-15.3 21.6-3 Z" fill="#F59E0B"/>
+
+  <g fill="#F9FAFB" fill-opacity=".85">
+    <circle cx="196" cy="122" r="4"/>
+    <circle cx="444" cy="122" r="4"/>
+    <circle cx="196" cy="238" r="4"/>
+    <circle cx="444" cy="238" r="4"/>
+  </g>
+
+  <g transform="translate(512 258)">
+    <circle r="40" fill="#F59E0B" stroke="#7C2D12" stroke-width="4"/>
+    <circle r="27" fill="#FBBF24"/>
+    <path d="M-4-14 h8 v10 h10 v8 h-10 v10 h-8 v-10 h-10 v-8 h10 Z" fill="#7C2D12"/>
+  </g>
+  <g stroke="#F9FAFB" stroke-opacity=".5" stroke-width="4" stroke-linecap="round">
+    <path d="M92 150 l22-22"/>
+    <path d="M82 176 h26"/>
+    <path d="M94 202 l22 22"/>
+  </g>
+  <g fill="#F59E0B" fill-opacity=".9">
+    <path d="M118 92 l5 12 12 5 -12 5 -5 12 -5 -12 -12 -5 12 -5 Z"/>
+  </g>
+</svg>

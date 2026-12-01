@@ -1,104 +1,107 @@
 import { useCallback, useRef, useState } from 'react'
-import { rewardApi, type GameCompleteResponse } from '@/services/rewardApi'
+import {
+  rewardApi,
+  type AssignedGame,
+  type GameCompleteResponse,
+} from '@/services/rewardApi'
 import { getErrorMessage } from '@/services/apiClient'
 
-type GameStatus = 'idle' | 'starting' | 'playing' | 'completing' | 'done'
+type GameStatus = 'idle' | 'starting' | 'playing' | 'completing' | 'done' | 'error'
 
 interface GameSessionState {
   status: GameStatus
   sessionId: string | null
   expiresAt: Date | null
+  game: AssignedGame | null
   result: GameCompleteResponse | null
   error: string | null
+  isTest: boolean
 }
 
+const INITIAL: GameSessionState = {
+  status: 'idle',
+  sessionId: null,
+  expiresAt: null,
+  game: null,
+  result: null,
+  error: null,
+  isTest: false,
+}
+
+/**
+ * Customer/admin test mini-game session.
+ *
+ * The server owns everything: which game is assigned, the reward outcome, the
+ * voucher code and stock. The hook only transports the session id, the clamped
+ * cosmetic score and the meta breakdown.
+ */
 export function useGameSession() {
-  const [state, setState] = useState<GameSessionState>({
-    status: 'idle',
-    sessionId: null,
-    expiresAt: null,
-    result: null,
-    error: null,
-  })
-
+  const [state, setState] = useState<GameSessionState>(INITIAL)
   const sessionRef = useRef<string | null>(null)
-  const isTestSession = useRef(false)
+  const gameRef = useRef<AssignedGame | null>(null)
 
-  const startGame = useCallback(async (orderId: string) => {
-    isTestSession.current = false
-    setState({ status: 'starting', sessionId: null, expiresAt: null, result: null, error: null })
-    try {
-      const { sessionId, expiresAt } = await rewardApi.startGame(orderId)
-      sessionRef.current = sessionId
-      setState({
-        status: 'playing',
-        sessionId,
-        expiresAt: new Date(expiresAt),
-        result: null,
-        error: null,
-      })
-      return { sessionId, expiresAt }
-    } catch (err) {
+  const begin = useCallback(
+    async (isTest: boolean, orderId?: string, gameKey?: string) => {
       sessionRef.current = null
-      const message = getErrorMessage(err)
-      setState((s) => ({ ...s, status: 'idle', error: message }))
-      return null
-    }
-  }, [])
+      gameRef.current = null
+      setState({ ...INITIAL, status: 'starting', isTest })
+      try {
+        const data = isTest
+          ? await rewardApi.startTestGame(gameKey)
+          : await rewardApi.startGame(orderId ?? '')
+        sessionRef.current = data.sessionId
+        gameRef.current = data.game
+        setState({
+          status: 'playing',
+          sessionId: data.sessionId,
+          expiresAt: new Date(data.expiresAt),
+          game: data.game,
+          result: null,
+          error: null,
+          isTest,
+        })
+        return data
+      } catch (err) {
+        setState({ ...INITIAL, status: 'error', error: getErrorMessage(err), isTest })
+        return null
+      }
+    },
+    [],
+  )
 
-  const startTestGame = useCallback(async () => {
-    isTestSession.current = true
-    setState({ status: 'starting', sessionId: null, expiresAt: null, result: null, error: null })
-    // Fully client-side — no DB persistence, no backend call
-    const sessionId = `test-${crypto.randomUUID()}`
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000) // 5 min
-    sessionRef.current = sessionId
-    setState({
-      status: 'playing',
-      sessionId,
-      expiresAt,
-      result: null,
-      error: null,
-    })
-    return { sessionId, expiresAt: expiresAt.toISOString() }
-  }, [])
+  const startGame = useCallback((orderId: string) => begin(false, orderId), [begin])
+  const startTestGame = useCallback(
+    (gameKey?: string) => begin(true, undefined, gameKey),
+    [begin],
+  )
 
-  const completeGame = useCallback(async (score: number) => {
-    const sessionId = sessionRef.current
-    if (!sessionId) return null
+  const completeGame = useCallback(
+    async (rawScore: number, meta?: Record<string, number>) => {
+      const sessionId = sessionRef.current
+      if (!sessionId) return null
 
-    setState((s) => ({ ...s, status: 'completing' }))
+      const maxScore = gameRef.current?.config.maxScore ?? 10_000
+      const score = Math.min(Math.max(0, Math.round(rawScore)), maxScore)
 
-    try {
-      if (isTestSession.current) {
-        // Test mode — fully client-side, no backend call
-        isTestSession.current = false
+      setState((s) => ({ ...s, status: 'completing' }))
+      try {
+        const result = await rewardApi.completeGame(sessionId, score, meta)
         sessionRef.current = null
-        const result: GameCompleteResponse = {
-          score,
-          reward: null,
-        }
         setState((s) => ({ ...s, status: 'done', result }))
         return result
+      } catch (err) {
+        sessionRef.current = null
+        setState((s) => ({ ...s, status: 'error', error: getErrorMessage(err) }))
+        return null
       }
-
-      // Normal user — server validates, persists, awards
-      const result = await rewardApi.completeGame(sessionId, score)
-      sessionRef.current = null
-      setState((s) => ({ ...s, status: 'done', result }))
-      return result
-    } catch (err) {
-      sessionRef.current = null
-      const message = getErrorMessage(err)
-      setState((s) => ({ ...s, status: 'idle', error: message }))
-      return null
-    }
-  }, [])
+    },
+    [],
+  )
 
   const reset = useCallback(() => {
     sessionRef.current = null
-    isTestSession.current = false
-    setState({ status: 'idle', sessionId: null, expiresAt: null, result: null, error: null })
+    gameRef.current = null
+    setState(INITIAL)
   }, [])
 
   return { ...state, startGame, startTestGame, completeGame, reset }

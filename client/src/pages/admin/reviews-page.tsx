@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import {
-  ChevronRight,
   ImageOff,
   Search,
   SearchX,
@@ -222,13 +221,8 @@ export default function AdminReviewsPage() {
     <div className="space-y-6">
       {/* Header: breadcrumb + H1 + moderation badge + description (screen copy verbatim). */}
       <div className="min-w-0">
-        <nav className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-label="Đường dẫn trang">
-          <span>3D RUBY</span>
-          <ChevronRight className="size-3" />
-          <span className="text-foreground">Đánh giá sản phẩm</span>
-        </nav>
-        <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Đánh giá sản phẩm</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-[26px] leading-tight font-bold tracking-tight text-[#111827] lg:text-[30px]">Đánh giá sản phẩm</h1>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
             <ShieldCheck className="size-3.5" />
             Chế độ kiểm duyệt

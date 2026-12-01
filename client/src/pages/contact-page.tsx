@@ -1,27 +1,38 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import {
-  AtSign,
+  ArrowRight,
   BadgeCheck,
+  Ban,
+  Box,
   CheckCircle2,
   Clock,
-  FileText,
-  Headphones,
+  CreditCard,
+  Gift,
+  LifeBuoy,
+  Lock,
   Mail,
   MapPin,
+  Package,
   Phone,
-  Send,
-  Store,
-  User,
+  Truck,
 } from 'lucide-react'
 import { contactApi } from '@/services'
+import type { ContactCategory } from '@/types'
 import { getErrorMessage } from '@/services/apiClient'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import {
   Form,
   FormControl,
@@ -30,36 +41,35 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { Breadcrumb } from '@/components/common/breadcrumb'
 import { toast } from 'sonner'
 import { usePublicSettings } from '@/hooks/usePublicSettings'
+import { useAuth } from '@/contexts/AuthContext'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { cn } from '@/lib'
 
 /**
- * Trang Liên hệ — rebuild theo màn hình `.stitch/designs/contact.html`
- * (Plan 5 T3). Bản đồ mock, select chủ đề, dropzone file bị omit (decision #4)
- * — chi tiết JSDoc tại đúng vị trí render bên dưới.
+ * Trang Liên hệ — form hỗ trợ là phần tử chính (đầu trang, cột rộng, viền
+ * nhấn màu thương hiệu); FAQ + các nhóm hỗ trợ xếp sau để không cạnh tranh
+ * sự chú ý.
  *
- * Client validation = MIRROR server `contactSchema`
- * (server/src/validators/contact.ts:3-8), không stricter/looser:
+ * Client validation mirrors server `contactSchema`
+ * (server/src/validators/contact.ts):
  * - fullname: trim, min 2, max 100
- * - email: email(), max 100          ← server có max(100); schema cũ client thiếu → thêm cho khớp
- * - phone:   /^[0-9+\-\s]{8,15}$/
- * - message: trim, min 1, max 2000
- * Chỉ 4 field này — y hệt contract `POST /api/contact`
- * (server/src/routes/contact.ts:9 validateRequest(contactSchema)).
+ * - email: email(), max 100
+ * - phone:   optional; when present /^[0-9+\-\s]{8,15}$/
+ * - category: required enum (order_support, product, payment, account,
+ *   voucher, mini_game, feedback, complaint, other)
+ * - orderCode: optional, max 50
+ * - subject: trim, min 3, max 200
+ * - message: trim, min 10, max 2000
  *
- * PRESERVED (P0, không đổi): POST payload `{fullname,email,phone,message}`
- * qua `contactApi.submit` (services/index.ts:197-199 — chỉ truyền `values`
- * của đúng 4 field), toast.success/error nguyên văn, `form.reset()`,
- * auto-hide success sau 6s, state `submitting` (nút "Đang gửi...").
+ * Payload `POST /api/contact` is validated server-side; `optionalAuth` on the
+ * route lets a logged-in user's request be linked to their account. The form
+ * intentionally has no file attachment — the uploader/validation/attachment
+ * payload were removed with this redesign (the standalone attachment
+ * infrastructure used elsewhere is untouched).
  *
- * Settings-driven (contract §5 — hide-on-absent, ZERO placeholder; 3 hàng
- * info "123 Nguyễn Trãi / 0901 234 567 / lienhe@store3d.com" bị T3-plan4 XOÁ
- * và KHÔNG quay lại): address / hotline / email / supportHours /
- * socialLinks.{facebook,zalo,instagram}. Với settings `{}` (local gate) toàn
- * bộ block trên ẩn — form vẫn hoạt động.
+ * Settings-driven (contract §5 — hide-on-absent, ZERO placeholder): address /
+ * hotline / email / supportHours / socialLinks.{facebook,zalo,instagram}.
  */
 
 const hasText = (value?: string): value is string =>
@@ -72,44 +82,120 @@ const SOCIALS = [
 ] as const
 
 /**
- * OMISSION (decision #8 — FAQ giữ MỖI mục platform-neutral how-to; business
- * policy promise → omit). contact.html:403-435 có 3 mục, giữ 1:
- *   GIỮ  : "STORE 3D nhận in những định dạng file nào?" (how-to chuẩn file)
- *   OMITEM: "Thời gian in theo yêu cầu mất bao lâu?" — promise timeframe in
- *           24h–72h, không có field server nào cam kết → bỏ.
- *   OMITEM: "Chính sách giao nhận mô hình dễ vỡ?" — chính sách đóng gói +
- *           cam kết "1 đổi 1 ngay lập tức" (returns promise) → bỏ.
- * Copy còn lại giữ NGUYÊN verbatim từ design.
+ * FAQ — mọi câu trả lời suy ra từ hành vi THẬT của app (không promise policy):
+ * - mini game: hoàn tất đơn → 1 lượt chơi, voucher nằm trong mục Mã giảm giá
+ * - theo dõi đơn: route `/tai-khoan/don-hang` + hành trình trạng thái
+ * - thanh toán: đúng 2 method server hỗ trợ (COD / VietQR)
+ * - phí giao hàng: server tính khi đặt, hiển thị ở bước thanh toán
+ * - hủy đơn: chỉ khả dụng khi đơn còn "Chờ xác nhận"
+ * - tài khoản: các route hồ sơ / đổi mật khẩu hiện có
  */
 const FAQ_ITEMS = [
   {
-    icon: FileText,
-    question: '3D RUBY nhận in những định dạng file nào?',
+    icon: Gift,
+    question: 'Voucher từ mini game được lưu ở đâu?',
     answer:
-      'Hệ thống chấp nhận các file chuẩn: .STL, .OBJ, .STEP, .3MF. Nếu bạn chỉ có ảnh phác thảo ý tưởng 2D, đội ngũ 3D Modeler của chúng tôi hỗ trợ dựng file 3D tính phí riêng.',
+      'Hoàn tất một đơn hàng để nhận lượt chơi. Voucher do hệ thống trao sẽ xuất hiện trong Tài khoản → Mã giảm giá, kèm giá trị và hạn sử dụng cụ thể.',
+  },
+  {
+    icon: Package,
+    question: 'Tôi theo dõi đơn hàng ở đâu?',
+    answer:
+      'Đăng nhập, mở mục Tài khoản → Đơn hàng của tôi. Mỗi đơn hiển thị mã đơn, trạng thái và hành trình từ lúc đặt đến khi giao hoàn tất.',
+  },
+  {
+    icon: CreditCard,
+    question: 'Cửa hàng hỗ trợ những phương thức thanh toán nào?',
+    answer:
+      'Hiện có hai lựa chọn: thanh toán khi nhận hàng (COD) và chuyển khoản ngân hàng qua VietQR. Phương thức khả dụng được hiển thị ở bước thanh toán.',
+  },
+  {
+    icon: Truck,
+    question: 'Phí giao hàng được tính như thế nào?',
+    answer:
+      'Phí giao hàng do hệ thống tính khi bạn đặt đơn và hiển thị rõ trong phần tóm tắt đơn hàng ở bước thanh toán. Nếu phí bằng 0, đơn của bạn được miễn phí vận chuyển.',
+  },
+  {
+    icon: Ban,
+    question: 'Tôi có thể hủy đơn hàng không?',
+    answer:
+      'Bạn có thể hủy khi đơn còn ở trạng thái “Chờ xác nhận”, tại trang chi tiết đơn hàng trong mục Tài khoản. Khi đơn đã được xác nhận hoặc đang giao, vui lòng liên hệ hỗ trợ.',
+  },
+  {
+    icon: Lock,
+    question: 'Làm sao cập nhật hồ sơ hoặc đổi mật khẩu?',
+    answer:
+      'Vào Tài khoản → Hồ sơ cá nhân để cập nhật thông tin và địa chỉ, hoặc Đổi mật khẩu & Bảo mật để thay mật khẩu đăng nhập.',
   },
 ]
 
-interface InfoCard {
-  icon: typeof MapPin
-  title: string
-  value: string
-  valueClassName?: string
-  note?: string
-}
+/**
+ * Support categories — mirrors `ContactCategory` on the server
+ * (server/src/models/ContactRequest.ts). The value is what persists; the label
+ * is display-only.
+ */
+const CATEGORY_OPTIONS: { value: ContactCategory; label: string }[] = [
+  { value: 'order_support', label: 'Hỗ trợ đơn hàng' },
+  { value: 'product', label: 'Sản phẩm' },
+  { value: 'payment', label: 'Thanh toán' },
+  { value: 'account', label: 'Tài khoản' },
+  { value: 'voucher', label: 'Voucher' },
+  { value: 'mini_game', label: 'Mini Game' },
+  { value: 'feedback', label: 'Góp ý' },
+  { value: 'complaint', label: 'Khiếu nại' },
+  { value: 'other', label: 'Khác' },
+]
 
 const contactSchema = z.object({
-  // Mirror server/src/validators/contact.ts:4 — trim().min(2).max(100)
+  // Mirror server/src/validators/contact.ts — trim().min(2).max(100)
   fullname: z.string().trim().min(2, 'Vui lòng nhập họ và tên').max(100, 'Họ tên tối đa 100 ký tự'),
-  // Mirror server :5 — .email().max(100)
+  // Mirror server — .email().max(100)
   email: z.string().email('Email không hợp lệ').max(100, 'Email tối đa 100 ký tự'),
-  // Mirror server :6 — regex /^[0-9+\-\s]{8,15}$/
-  phone: z.string().regex(/^[0-9+\-\s]{8,15}$/, 'Số điện thoại không hợp lệ'),
-  // Mirror server :7 — trim().min(1).max(2000)
-  message: z.string().trim().min(1, 'Vui lòng nhập nội dung').max(2000, 'Nội dung tối đa 2000 ký tự'),
+  // Optional on the server: empty is allowed, otherwise the number regex applies.
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[0-9+\-\s]{8,15}$/, 'Số điện thoại không hợp lệ')
+    .or(z.literal('')),
+  // Required selection — the server rejects an unknown category.
+  category: z.enum(
+    [
+      'order_support',
+      'product',
+      'payment',
+      'account',
+      'voucher',
+      'mini_game',
+      'feedback',
+      'complaint',
+      'other',
+    ],
+    { error: 'Vui lòng chọn danh mục hỗ trợ' },
+  ),
+  orderCode: z.string().trim().max(50, 'Mã đơn hàng tối đa 50 ký tự').optional(),
+  subject: z
+    .string()
+    .trim()
+    .min(3, 'Chủ đề tối thiểu 3 ký tự')
+    .max(200, 'Chủ đề tối đa 200 ký tự'),
+  message: z
+    .string()
+    .trim()
+    .min(10, 'Nội dung tối thiểu 10 ký tự')
+    .max(2000, 'Nội dung tối đa 2000 ký tự'),
 })
 
 type ContactValues = z.infer<typeof contactSchema>
+
+const EMPTY_VALUES: ContactValues = {
+  fullname: '',
+  email: '',
+  phone: '',
+  category: 'order_support',
+  orderCode: '',
+  subject: '',
+  message: '',
+}
 
 export default function ContactPage() {
   useDocumentTitle('Liên hệ')
@@ -127,60 +213,37 @@ export default function ContactPage() {
     href: settings.socialLinks![s.key]!.trim(),
   }))
 
-  /**
-   * 3 thẻ thông tin (contact.html:176-218) — GIÁ TRỊ LẤY TỪ SETTINGS, không
-   * hardcode ("45 Tràng Tiền" / "1900 1234" / "support@store3d.vn" là số liệu
-   * mock của design → không bao giờ ship; decision #4/#10).
-   * Omitted sub-lines (không có backing, không bịa):
-   * - Thẻ hotline "Hỗ trợ từ 08:30 – 21:00 hàng ngày." → timeframe cứng → thay
-   *   bằng `supportHours` thật KHI owner set, ẩn khi vắng.
-   * - Thẻ email "Phản hồi báo giá file 3D trong 2 giờ làm việc." → business
-   *   policy promise → OMITEM.
-   * - Thẻ hotline "Kỹ thuật / Zalo: 0988 333 3D" → không có key settings → omit.
-   */
-  const infoCards: (InfoCard | null)[] = [
-    address
-      ? {
-          icon: MapPin,
-          title: 'Hệ thống Showroom',
-          value: address,
-          valueClassName: 'text-sm text-muted-foreground leading-relaxed',
-          note: 'Mở cửa đón khách trải nghiệm trực tiếp.',
-        }
-      : null,
-    hotline
-      ? {
-          icon: Phone,
-          title: 'Hotline & Tư vấn kỹ thuật',
-          value: hotline,
-          valueClassName: 'text-lg font-bold text-primary',
-          note: supportHours ? `Hỗ trợ: ${supportHours}` : undefined,
-        }
-      : null,
-    email
-      ? {
-          icon: Mail,
-          title: 'Email liên hệ & Đặt in 3D',
-          value: email,
-          valueClassName: 'text-sm text-muted-foreground leading-relaxed',
-        }
-      : null,
-  ]
-  const visibleInfoCards = infoCards.filter((card): card is InfoCard => card !== null)
-
   const form = useForm<ContactValues>({
     resolver: zodResolver(contactSchema),
-    defaultValues: { fullname: '', email: '', phone: '', message: '' },
+    defaultValues: EMPTY_VALUES,
   })
 
-  // PRESERVED byte-equivalent: submit → contactApi.submit(values) → toast +
-  // reset + auto-hide (logic cũ không đổi; chỉ phần render design mới).
+  const { user } = useAuth()
+  // Prefill once when the authenticated profile becomes available, without
+  // overwriting anything the visitor already typed.
+  useEffect(() => {
+    if (!user) return
+    const current = form.getValues()
+    if (current.fullname || current.email || current.phone) return
+    form.setValue('fullname', user.fullname ?? '', { shouldValidate: false })
+    form.setValue('email', user.email ?? '', { shouldValidate: false })
+    form.setValue('phone', user.phone ?? '', { shouldValidate: false })
+  }, [user, form])
+
   const onSubmit = async (values: ContactValues) => {
     setSubmitting(true)
     try {
-      await contactApi.submit(values)
+      await contactApi.submit({
+        fullname: values.fullname,
+        email: values.email,
+        phone: values.phone || undefined,
+        category: values.category,
+        orderCode: values.orderCode?.trim() || undefined,
+        subject: values.subject,
+        message: values.message,
+      })
       setSent(true)
-      form.reset()
+      form.reset(EMPTY_VALUES)
       toast.success('Gửi liên hệ thành công', { description: '3D RUBY sẽ phản hồi bạn trong thời gian sớm nhất.' })
       setTimeout(() => setSent(false), 6000)
     } catch (err) {
@@ -193,333 +256,430 @@ export default function ContactPage() {
   const hasSideColumn = Boolean(supportHours || hotline || email || socials.length > 0)
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <Breadcrumb className="mb-6" items={[{ label: 'Liên hệ' }]} />
-
-      {/* Hero (contact.html:164-174) — verbatim. Giờ "(8:30 – 21:00)" trong
-          eyebrow là số liệu mock → suffix chỉ render khi `supportHours` set
-          (cùng pattern chat subtitle, decision #10). */}
-      <section className="mx-auto mb-10 max-w-3xl space-y-4 text-center">
-        <div className="border-border bg-muted text-primary inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-semibold tracking-widest uppercase">
-          <span className="bg-primary size-2 animate-pulse rounded-full" />
-          HỖ TRỢ &amp; TƯ VẤN{supportHours ? ` (${supportHours})` : ''}
-        </div>
-        <h1 className="text-3xl leading-tight font-extrabold tracking-tight sm:text-5xl">
-          Liên hệ với <span className="text-primary">3D RUBY</span>
-        </h1>
-        <p className="text-muted-foreground text-sm leading-relaxed md:text-base">
-          Bạn cần tư vấn mô hình Resin 8K, đặt in theo yêu cầu custom riêng hoặc có câu hỏi về đơn
-          hàng? Đội ngũ chuyên gia và kỹ thuật viên chế tác 3D RUBY luôn sẵn sàng đồng hành cùng bạn.
-        </p>
-      </section>
-
-      {/* 3 thẻ thông tin (contact.html:176-218) — mỗi thẻ ẩn khi settings
-          key vắng (§5). settings {} ⇒ toàn bộ section không render. */}
-      {visibleInfoCards.length > 0 && (
-        <section className="mb-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-          {visibleInfoCards.map((card) => (
-            <div
-              key={card.title}
-              className="border-border/60 bg-card group relative overflow-hidden rounded-xl border p-6 transition-all duration-300 hover:border-primary/60"
-            >
-              <div className="bg-muted text-primary mb-4 flex size-12 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-110">
-                <card.icon className="size-6" aria-hidden="true" />
-              </div>
-              <h2 className="mb-2 text-lg font-bold">{card.title}</h2>
-              <p className={cn('mb-3 break-words', card.valueClassName)}>{card.value}</p>
-              {card.note && (
-                <p className="text-primary flex items-center gap-1.5 text-xs font-medium">
-                  <span className="bg-primary size-1.5 rounded-full" />
-                  {card.note}
-                </p>
-              )}
-            </div>
-          ))}
-        </section>
-      )}
-
-      {/* Settings {} ⇒ cột phải trống → form chiếm full width (không dùng
-          grid-cols-12 vì 1 child sẽ chỉ span 1 cột). */}
-      <section
-        className={cn('grid items-start gap-8', hasSideColumn && 'lg:grid-cols-12')}
+    <div className="mx-auto w-full max-w-[1240px] px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+      {/* Breadcrumb + title */}
+      <nav
+        aria-label="Đường dẫn trang"
+        className="flex flex-wrap items-center gap-2 text-[13px] leading-5"
       >
-        {/* CỘT TRÁI: form (contact.html:221-302) — server fields ONLY.
-            OMISSION (decision #4, không có contract server):
-            - select "Chủ đề / Dịch vụ quan tâm" (contact.html:254-267):
-              POST /contact không nhận `subject` — Zod strip keys lạ nên giá trị
-              bị mất lặng lẽ (server/src/validators/contact.ts:3-8) → OMIT.
-            - dropzone "Đính kèm file 3D hoặc hình ảnh phác thảo (Tùy chọn)"
-              (contact.html:268-283):
-              không có endpoint upload/attachment nào — contactService.submit
-              chỉ nhận string fields (server/src/services/contactService.ts:22-31)
-              → OMIT. */}
-        <div className={cn('border-border bg-card rounded-2xl border p-6 md:p-8', hasSideColumn ? 'lg:col-span-7' : '')}>
-          <div className="mb-6">
-            <span className="text-primary text-xs font-semibold tracking-wider uppercase">
-              Biểu mẫu tiếp nhận
+        <Link to="/" className="text-[#6B7280] transition-colors hover:text-primary">
+          Trang chủ
+        </Link>
+        <span className="text-[#D1D5DB]">/</span>
+        <span className="text-[#111827]">Trợ giúp &amp; Liên hệ</span>
+      </nav>
+      <h1 className="mt-3 text-[28px] leading-9 font-bold text-[#111827] sm:text-[34px] sm:leading-[42px]">
+        Chúng tôi có thể giúp gì cho bạn?
+      </h1>
+      <p className="mt-2 max-w-2xl text-[14px] leading-6 text-[#6B7280]">
+        Gửi yêu cầu hỗ trợ ở biểu mẫu bên dưới — đội ngũ 3D RUBY phản hồi qua email
+        trong thời gian sớm nhất.
+      </p>
+
+      {/* ============ PRIMARY: SUPPORT FORM (left, visually dominant) ============ */}
+      <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.6fr)] lg:gap-8">
+        <section
+          aria-labelledby="support-form-title"
+          className="min-w-0 overflow-hidden rounded-2xl border border-primary/25 bg-white shadow-[0_16px_48px_rgba(200,16,46,0.08)]"
+        >
+          <div className="flex items-start gap-3 border-b border-primary/15 bg-primary/[0.04] px-5 py-4 sm:px-6">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-sm">
+              <LifeBuoy className="size-5" aria-hidden />
             </span>
-            <h2 className="mt-1 text-xl font-bold md:text-2xl">Gửi yêu cầu trực tuyến</h2>
-            <p className="text-muted-foreground mt-1 text-xs md:text-sm">
-              Điền đầy đủ thông tin bên dưới để kỹ thuật viên phản hồi chi tiết giải pháp in và vật
-              liệu phù hợp nhất.
-            </p>
+            <div className="min-w-0">
+              <h2
+                id="support-form-title"
+                className="text-[18px] leading-6 font-bold text-[#111827] sm:text-[20px]"
+              >
+                Gửi yêu cầu hỗ trợ
+              </h2>
+              <p className="mt-0.5 text-[12.5px] leading-5 text-[#6B7280]">
+                Điền thông tin để kỹ thuật viên phản hồi chi tiết giải pháp phù hợp.
+              </p>
+            </div>
           </div>
 
-          <Form {...form}>
-            {/* noValidate: tắt native browser validation để lỗi hiện INLINE
-                theo schema (mirror server) thay vì tooltip của trình duyệt. */}
-            <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
-              <FormField
-                control={form.control}
-                name="fullname"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs font-medium">
-                      Họ và tên <span className="text-destructive">*</span>
-                    </FormLabel>
-                    <div className="relative">
-                      <FormControl>
-                        <Input
-                          placeholder="Nguyễn Văn A"
-                          className="pr-10"
-                          {...field}
-                          disabled={submitting}
-                        />
-                      </FormControl>
-                      <User
-                        className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs font-medium">
-                        Địa chỉ Email <span className="text-destructive">*</span>
-                      </FormLabel>
-                      <div className="relative">
+          <div className="p-5 sm:p-6">
+            <Form {...form}>
+              {/* noValidate: inline zod errors (mirror server) instead of native tooltips. */}
+              <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="fullname"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-[13px] font-medium text-[#4B5563]">
+                          Họ và tên <span className="text-primary">*</span>
+                        </FormLabel>
                         <FormControl>
                           <Input
-                            type="email"
-                            placeholder="name@example.com"
-                            className="pr-10"
+                            placeholder="Nguyễn Văn A"
+                            className="h-10 rounded-lg border-[#E5E7EB]"
                             {...field}
                             disabled={submitting}
                           />
                         </FormControl>
-                        <AtSign
-                          className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
-                          aria-hidden="true"
-                        />
-                      </div>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-[13px] font-medium text-[#4B5563]">
+                          Email <span className="text-primary">*</span>
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            type="email"
+                            placeholder="name@example.com"
+                            className="h-10 rounded-lg border-[#E5E7EB]"
+                            {...field}
+                            disabled={submitting}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
                 <FormField
                   control={form.control}
                   name="phone"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-xs font-medium">
-                        Số điện thoại liên hệ <span className="text-destructive">*</span>
+                      <FormLabel className="text-[13px] font-medium text-[#4B5563]">
+                        Số điện thoại <span className="text-[#9CA3AF]">(tùy chọn)</span>
                       </FormLabel>
-                      <div className="relative">
-                        <FormControl>
-                          <Input
-                            type="tel"
-                            placeholder="0912 345 678"
-                            className="pr-10"
-                            {...field}
-                            disabled={submitting}
-                          />
-                        </FormControl>
-                        <Phone
-                          className="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
-                          aria-hidden="true"
+                      <FormControl>
+                        <Input
+                          type="tel"
+                          placeholder="0912 345 678"
+                          className="h-10 rounded-lg border-[#E5E7EB]"
+                          {...field}
+                          disabled={submitting}
                         />
-                      </div>
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-              </div>
 
-              {/* Chủ đề select + file dropzone OMIT — xem JSDoc đầu khối form. */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="category"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-[13px] font-medium text-[#4B5563]">
+                          Danh mục hỗ trợ <span className="text-primary">*</span>
+                        </FormLabel>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          disabled={submitting}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="h-10 w-full rounded-lg border-[#E5E7EB]">
+                              <SelectValue placeholder="Chọn danh mục" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {CATEGORY_OPTIONS.map((option) => (
+                              <SelectItem key={option.value} value={option.value}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="orderCode"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-[13px] font-medium text-[#4B5563]">
+                          Mã đơn hàng <span className="text-[#9CA3AF]">(tùy chọn)</span>
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="VD: ORD-2026-0001"
+                            className="h-10 rounded-lg border-[#E5E7EB]"
+                            {...field}
+                            disabled={submitting}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
-              <FormField
-                control={form.control}
-                name="message"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs font-medium">
-                      Nội dung tin nhắn &amp; Yêu cầu kỹ thuật <span className="text-destructive">*</span>
-                    </FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Vui lòng mô tả chi tiết: Kích thước mô hình (dài x rộng x cao), loại vật liệu mong muốn (Resin 8K, PLA+, Tough...), độ chi tiết và thời hạn bàn giao..."
-                        rows={5}
-                        maxLength={2000}
-                        className="resize-none"
-                        {...field}
-                        disabled={submitting}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                <FormField
+                  control={form.control}
+                  name="subject"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[13px] font-medium text-[#4B5563]">
+                        Chủ đề <span className="text-primary">*</span>
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Tóm tắt ngắn gọn vấn đề bạn gặp"
+                          className="h-10 rounded-lg border-[#E5E7EB]"
+                          maxLength={200}
+                          {...field}
+                          disabled={submitting}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-              <div className="space-y-3">
+                <FormField
+                  control={form.control}
+                  name="message"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[13px] font-medium text-[#4B5563]">
+                        Nội dung yêu cầu <span className="text-primary">*</span>
+                      </FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Mô tả chi tiết vấn đề bạn cần hỗ trợ để kỹ thuật viên xử lý nhanh hơn..."
+                          rows={5}
+                          maxLength={2000}
+                          className="resize-none rounded-lg border-[#E5E7EB]"
+                          {...field}
+                          disabled={submitting}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <p className="text-[11px] leading-4 text-[#9CA3AF]">
+                  Chỉ cung cấp thông tin cần thiết để xử lý yêu cầu. Không gửi số thẻ đầy đủ, mật khẩu
+                  hoặc mã khóa.
+                </p>
+
                 <Button
                   type="submit"
                   disabled={submitting}
-                  className="bg-primary text-primary-foreground w-full min-h-11 rounded-lg text-sm font-bold tracking-wide shadow-lg shadow-primary/20 hover:bg-primary/90"
+                  className="bg-primary hover:bg-primary/90 h-11 w-full rounded-lg text-[14px] font-semibold text-white"
                 >
                   {submitting ? (
                     <span className="flex items-center gap-2">
-                      <span className="size-4 animate-spin rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground" />
+                      <span className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                       Đang gửi...
                     </span>
                   ) : (
-                    <>
-                      <Send className="size-4" aria-hidden="true" focusable="false" />
-                      Gửi liên hệ ngay
-                    </>
+                    'Gửi yêu cầu'
                   )}
                 </Button>
 
-                {/* Success state sau POST 201 — copy VERBATIM từ onsubmit
-                    alert của contact.html:228 (design success copy). */}
                 {sent && (
                   <p
                     role="status"
-                    className="border-success/40 bg-success/10 text-success flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium"
+                    className="flex items-center justify-center gap-2 rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2.5 text-[13px] font-medium text-[#16A34A]"
                   >
-                    <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+                    <CheckCircle2 className="size-4 shrink-0" aria-hidden />
                     Cảm ơn bạn! 3D RUBY đã ghi nhận yêu cầu và sẽ liên hệ sớm.
                   </p>
                 )}
 
-                <p className="text-muted-foreground flex items-center justify-center gap-1.5 text-center text-xs">
-                  <BadgeCheck className="text-primary size-3.5 shrink-0" aria-hidden="true" />
-                  Cảm ơn bạn. Đội ngũ 3D RUBY cam kết bảo mật thông tin và sẽ phản hồi trong vòng 24h
-                  làm việc.
+                <p className="flex items-start justify-center gap-1.5 text-center text-[11px] leading-4 text-[#9CA3AF]">
+                  <BadgeCheck className="text-primary mt-0.5 size-3.5 shrink-0" aria-hidden />
+                  Thông tin của bạn được bảo mật và chỉ dùng để phản hồi yêu cầu hỗ trợ.
                 </p>
-              </div>
-            </form>
-          </Form>
-        </div>
+              </form>
+            </Form>
 
-        {/* CỘT PHẢI (contact.html:304-357): giờ phục vụ + socials — TOÀN BỘ
-            rows ẩn khi settings vắng. Map card + tabs "Hà Nội"/"TP. Hồ Chí Minh"
-            (contact.html:358-398) OMIT (decision #4): ảnh external mock + không
-            có map provider + `address` là 1 string không tách theo thành phố.
-            Sub-claim "(Phí cước 1.000đ/phút)" (contact.html:324) OMIT: phí cố
-            định không có settings backing. */}
-        {hasSideColumn && (
-          <div className="space-y-6 lg:col-span-5">
-            <Card className="border-border rounded-2xl">
-              <CardContent className="space-y-5 p-6">
-                <div className="border-border flex items-center gap-2.5 border-b pb-3">
-                  <Store className="text-primary size-5" aria-hidden="true" />
-                  <h3 className="text-lg font-bold">Thời gian phục vụ &amp; Showroom</h3>
-                </div>
+            <p className="mt-4 border-t border-[#F3F4F6] pt-3 text-[11px] leading-4 text-[#9CA3AF]">
+              Bạn có thể tham khảo{' '}
+              <Link
+                to="/chinh-sach-rieng-tu"
+                className="font-medium text-[#6B7280] transition-colors hover:text-primary"
+              >
+                Chính sách riêng tư
+              </Link>{' '}
+              để biết cách thông tin liên hệ được sử dụng.
+            </p>
+          </div>
+        </section>
 
-                <div className="space-y-3.5 text-xs md:text-sm">
-                  {supportHours && (
-                    <div className="flex items-start gap-3">
-                      <Clock className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                      <div>
-                        <p className="font-semibold">Giờ mở cửa đón khách</p>
-                        <p className="text-muted-foreground">{supportHours}</p>
-                      </div>
-                    </div>
-                  )}
-                  {hotline && (
-                    <div className="flex items-start gap-3">
-                      <Headphones className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                      <div>
-                        <p className="font-semibold">Hotline hỗ trợ kỹ thuật</p>
-                        <p className="text-primary font-bold">{hotline}</p>
-                      </div>
-                    </div>
-                  )}
-                  {email && (
-                    <div className="flex items-start gap-3">
-                      <Mail className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                      <div>
-                        <p className="font-semibold">Email dịch vụ khách hàng</p>
-                        <p className="text-primary font-medium break-all">{email}</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Socials (contact.html:335-356): design show Facebook/
-                    YouTube/TikTok/Discord — YouTube/TikTok/Discord KHÔNG có
-                    settings key → omit (footer precedent FB/ZL/IG only);
-                    URL chỉ lấy từ `settings.socialLinks` — không fake link. */}
-                {socials.length > 0 && (
-                  <div className="border-border border-t pt-4">
-                    <p className="text-muted-foreground mb-2.5 text-xs font-medium">
-                      Kênh cộng đồng &amp; mạng xã hội:
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {socials.map((social) => (
-                        <a
-                          key={social.key}
-                          href={social.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title={social.label}
-                          className="border-border bg-secondary/50 text-foreground hover:border-primary/40 hover:text-primary inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors"
-                        >
-                          <span className="text-primary text-[10px] font-bold">{social.short}</span>
-                          <span>{social.label}</span>
-                        </a>
-                      ))}
+        {/* ============ SECONDARY: CONTACT INFO + SELF-SERVICE ============ */}
+        <aside className="min-w-0 space-y-4" aria-label="Thông tin hỗ trợ">
+          {/* Settings-driven contact block — hidden entirely when settings absent (§5). */}
+          {hasSideColumn && (
+            <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
+              <h2 className="text-[15px] leading-6 font-bold text-[#111827]">
+                Thông tin liên hệ
+              </h2>
+              <div className="mt-3 space-y-3 text-[13px] leading-6">
+                {supportHours && (
+                  <div className="flex items-start gap-3">
+                    <Clock className="mt-1 size-4 shrink-0 text-[#9CA3AF]" aria-hidden />
+                    <div>
+                      <p className="font-medium text-[#111827]">Giờ mở cửa đón khách</p>
+                      <p className="text-[#6B7280]">{supportHours}</p>
                     </div>
                   </div>
                 )}
-              </CardContent>
-            </Card>
+                {hotline && (
+                  <div className="flex items-start gap-3">
+                    <Phone className="mt-1 size-4 shrink-0 text-[#9CA3AF]" aria-hidden />
+                    <div>
+                      <p className="font-medium text-[#111827]">Hotline hỗ trợ kỹ thuật</p>
+                      <p className="text-primary font-semibold">{hotline}</p>
+                    </div>
+                  </div>
+                )}
+                {address && (
+                  <div className="flex items-start gap-3">
+                    <MapPin className="mt-1 size-4 shrink-0 text-[#9CA3AF]" aria-hidden />
+                    <div>
+                      <p className="font-medium text-[#111827]">Showroom</p>
+                      <p className="break-words text-[#6B7280]">{address}</p>
+                    </div>
+                  </div>
+                )}
+                {email && (
+                  <div className="flex items-start gap-3">
+                    <Mail className="mt-1 size-4 shrink-0 text-[#9CA3AF]" aria-hidden />
+                    <div>
+                      <p className="font-medium text-[#111827]">Email dịch vụ khách hàng</p>
+                      <p className="break-all text-[#6B7280]">{email}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Socials — URL only from settings.socialLinks (no fake links). */}
+              {socials.length > 0 && (
+                <div className="mt-3 border-t border-[#F3F4F6] pt-3">
+                  <p className="mb-2 text-[12px] font-medium text-[#6B7280]">
+                    Kênh cộng đồng &amp; mạng xã hội:
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {socials.map((social) => (
+                      <a
+                        key={social.key}
+                        href={social.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={social.label}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#E5E7EB] px-2.5 py-1 text-[12px] text-[#4B5563] transition-colors hover:border-primary hover:text-primary"
+                      >
+                        <span className="text-primary text-[10px] font-bold">{social.short}</span>
+                        <span>{social.label}</span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Help-by-yourself card */}
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
+            <h2 className="text-[15px] leading-6 font-bold text-[#111827]">
+              Hỗ trợ theo cách của bạn
+            </h2>
+            <div className="mt-3 divide-y divide-[#F3F4F6]">
+              <Link
+                to="/tai-khoan/don-hang"
+                className="group flex items-center justify-between gap-3 py-3 text-[13px] text-[#4B5563] transition-colors hover:text-primary"
+              >
+                <span>
+                  <span className="font-medium text-[#111827]">Đơn hàng của tôi</span>
+                  <span className="mx-1.5 text-[#D1D5DB]">→</span>
+                  Xem chi tiết đơn hàng
+                </span>
+                <ArrowRight className="size-3.5 shrink-0 text-[#9CA3AF] transition-colors group-hover:text-primary" />
+              </Link>
+              <Link
+                to="/tai-khoan/ho-so"
+                className="group flex items-center justify-between gap-3 py-3 text-[13px] text-[#4B5563] transition-colors hover:text-primary"
+              >
+                <span>
+                  <span className="font-medium text-[#111827]">Tài khoản</span>
+                  <span className="mx-1.5 text-[#D1D5DB]">→</span>
+                  Cập nhật thông tin và địa chỉ
+                </span>
+                <ArrowRight className="size-3.5 shrink-0 text-[#9CA3AF] transition-colors group-hover:text-primary" />
+              </Link>
+            </div>
+            <p className="mt-3 border-t border-[#F3F4F6] pt-3 text-[12px] leading-5 text-[#9CA3AF]">
+              Cần thêm trợ giúp? Gửi yêu cầu ở biểu mẫu hỗ trợ để kỹ thuật viên phản hồi trực tiếp.
+            </p>
           </div>
-        )}
+        </aside>
+      </div>
+
+      {/* ============ SECONDARY: QUICK TOPICS ============ */}
+      <section className="mt-8" aria-labelledby="quick-topics-title">
+        <h2 id="quick-topics-title" className="text-[15px] leading-6 font-bold text-[#111827]">
+          Chủ đề thường gặp
+        </h2>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="flex items-start gap-3 rounded-xl border border-[#E5E7EB] bg-white p-4">
+            <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+              <Box className="size-4" aria-hidden />
+            </span>
+            <div>
+              <h3 className="text-[13px] leading-5 font-semibold text-[#111827]">Đơn hàng</h3>
+              <p className="mt-0.5 text-[12px] leading-5 text-[#6B7280]">Theo dõi và xử lý đơn</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3 rounded-xl border border-[#E5E7EB] bg-white p-4">
+            <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+              <CreditCard className="size-4" aria-hidden />
+            </span>
+            <div>
+              <h3 className="text-[13px] leading-5 font-semibold text-[#111827]">Thanh toán</h3>
+              <p className="mt-0.5 text-[12px] leading-5 text-[#6B7280]">COD và chuyển khoản VietQR</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3 rounded-xl border border-[#E5E7EB] bg-white p-4">
+            <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+              <Truck className="size-4" aria-hidden />
+            </span>
+            <div>
+              <h3 className="text-[13px] leading-5 font-semibold text-[#111827]">Giao hàng</h3>
+              <p className="mt-0.5 text-[12px] leading-5 text-[#6B7280]">Địa chỉ và trạng thái giao</p>
+            </div>
+          </div>
+        </div>
       </section>
 
-      {/* FAQ (contact.html:400-436) — 1/3 mục giữ lại, xem FAQ_ITEMS JSDoc. */}
-      <section className="border-border mt-10 border-t pt-10">
-        <div className="mx-auto max-w-2xl space-y-6 text-center">
-          <span className="text-primary text-xs font-semibold tracking-widest uppercase">
-            Giải đáp thắc mắc
-          </span>
-          <h2 className="text-2xl font-bold">Câu hỏi thường gặp</h2>
-          <p className="text-muted-foreground text-xs md:text-sm">
-            Một số câu hỏi phổ biến nhất từ khách hàng khi đặt gia công và mua mô hình tại 3D RUBY.
+      {/* ============ SECONDARY: FAQ (below the form, quieter hierarchy) ============ */}
+      <section className="mt-10" aria-labelledby="faq-title">
+        <div className="max-w-2xl">
+          <h2 id="faq-title" className="text-[18px] leading-7 font-bold text-[#111827] sm:text-[20px]">
+            Câu hỏi thường gặp
+          </h2>
+          <p className="mt-1 text-[13px] leading-5 text-[#6B7280]">
+            Một số câu trả lời nhanh trước khi bạn gửi yêu cầu.
           </p>
         </div>
-        <div
-          className={cn(
-            'mx-auto grid gap-6',
-            FAQ_ITEMS.length === 1 ? 'max-w-md' : 'max-w-6xl md:grid-cols-3'
-          )}
-        >
+        <div className="mt-4 grid grid-cols-1 gap-x-8 md:grid-cols-2">
           {FAQ_ITEMS.map((item) => (
-            <div key={item.question} className="border-border/60 bg-card space-y-2.5 rounded-xl border p-5">
-              <div className="text-primary flex items-center gap-2 text-sm font-bold">
-                <item.icon className="size-4 shrink-0" aria-hidden="true" />
-                <h3>{item.question}</h3>
-              </div>
-              <p className="text-muted-foreground text-xs leading-relaxed">{item.answer}</p>
+            <div key={item.question} className="border-t border-[#E5E7EB] py-4">
+              <h3 className="flex items-start gap-2 text-[13.5px] leading-5 font-semibold text-[#111827]">
+                <item.icon className="text-primary mt-0.5 size-4 shrink-0" aria-hidden />
+                <span>{item.question}</span>
+              </h3>
+              <p className="mt-1.5 pl-6 text-[12.5px] leading-5 text-[#6B7280]">{item.answer}</p>
             </div>
           ))}
         </div>

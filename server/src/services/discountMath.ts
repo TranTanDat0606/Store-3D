@@ -18,8 +18,36 @@ export interface CouponMathInput {
   type: 'percent' | 'fixed';
   value: number;
   minOrder?: number;
+  /**
+   * Percent-only cap in VND. `null`/`undefined` falls back to MAX_DISCOUNT_VND
+   * for `'game'` coupons; other sources are never capped.
+   */
+  maxDiscount?: number | null;
   /** `'game'` reward coupons are capped by MAX_DISCOUNT_VND; everything else is not. */
   source?: string;
+}
+
+/** Fields of an issued game voucher (`UserCoupon`) that the math consumes. */
+export interface GameVoucherLike {
+  type: 'percent' | 'fixed';
+  discount: number;
+  minOrder?: number;
+  maxDiscount?: number | null;
+}
+
+/**
+ * ONE mapping from an issued voucher document to the shared math input, used by
+ * both the preview path (`couponService`) and the order path
+ * (`orderService`), so the two can never drift apart.
+ */
+export function gameCouponMathInput(voucher: GameVoucherLike): CouponMathInput {
+  return {
+    type: voucher.type,
+    value: voucher.discount,
+    minOrder: voucher.minOrder ?? 0,
+    maxDiscount: voucher.maxDiscount ?? null,
+    source: 'game',
+  };
 }
 
 export interface DiscountResult {
@@ -37,9 +65,11 @@ export function computeDiscount(coupon: CouponMathInput, subtotalVnd: number): D
 
   if (coupon.type === 'percent') {
     const raw = Math.round((subtotalVnd * coupon.value) / 100);
-    // Game reward coupons are the only capped kind (MAX_DISCOUNT_VND).
-    if (coupon.source === 'game' && raw > MAX_DISCOUNT_VND) {
-      return { discountVnd: MAX_DISCOUNT_VND, capped: true };
+    // Game reward coupons are the only capped kind: the tier's own maxDiscount
+    // when configured, otherwise the global MAX_DISCOUNT_VND.
+    if (coupon.source === 'game') {
+      const cap = coupon.maxDiscount ?? MAX_DISCOUNT_VND;
+      if (raw > cap) return { discountVnd: cap, capped: true };
     }
     return { discountVnd: raw, capped: false };
   }

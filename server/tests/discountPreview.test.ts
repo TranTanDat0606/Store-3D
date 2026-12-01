@@ -27,6 +27,35 @@ test('computeDiscount caps game-coupon percent at 200000', () => {
   assert.equal(result.capped, true);
 });
 
+test('computeDiscount honours a per-voucher maxDiscount and gameCouponMathInput mapping', async () => {
+  const { gameCouponMathInput } = await import('../src/services/discountMath');
+  const input = gameCouponMathInput({
+    type: 'percent',
+    discount: 30,
+    minOrder: 1_000_000,
+    maxDiscount: 50_000,
+  });
+  assert.deepEqual(input, {
+    type: 'percent',
+    value: 30,
+    minOrder: 1_000_000,
+    maxDiscount: 50_000,
+    source: 'game',
+  });
+
+  const capped = computeDiscount(input, 5_000_000);
+  assert.equal(capped.discountVnd, 50_000);
+  assert.equal(capped.capped, true);
+
+  // Fixed vouchers ignore the percent cap and never exceed the subtotal.
+  const fixed = computeDiscount(
+    gameCouponMathInput({ type: 'fixed', discount: 300_000, minOrder: 0 }),
+    200_000,
+  );
+  assert.equal(fixed.discountVnd, 200_000);
+  assert.equal(fixed.capped, false);
+});
+
 test('computeDiscount does not cap non-game percent coupons', () => {
   const admin = computeDiscount({ type: 'percent', value: 10, source: 'admin' }, 5_000_000);
   assert.equal(admin.discountVnd, 500_000);
@@ -133,10 +162,9 @@ test('AC4 parity: order and preview enter the same formula with the same CouponM
   const order = codeOnly(readFileSync(new URL('../src/services/orderService.ts', import.meta.url), 'utf8'));
   const preview = codeOnly(readFileSync(new URL('../src/services/couponService.ts', import.meta.url), 'utf8'));
   const ADMIN = "{ type: coupon.type, value: coupon.discount, minOrder: coupon.minOrder, source: 'admin' }";
-  const GAME = "{ type: userCoupon.type, value: userCoupon.discount, minOrder: 0, source: 'game' }";
   for (const src of [order, preview]) {
     assert.doesNotMatch(src, /\/\s*100|MAX_DISCOUNT_VND/, 'discount formula leaked outside discountMath.ts');
-    assert.ok(src.includes('computeDiscount(') && src.includes(ADMIN) && src.includes(GAME));
+    assert.ok(src.includes('computeDiscount(') && src.includes(ADMIN) && src.includes('gameCouponMathInput('));
   }
 });
 

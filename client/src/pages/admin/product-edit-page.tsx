@@ -2,20 +2,14 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import {
+  ArrowLeft,
   Check,
-  ChevronRight,
-  Coins,
   Eye,
-  Factory,
-  FilePenLine,
-  Images,
   Info,
   Lightbulb,
   Ratio,
-  Save,
   TriangleAlert,
   Trash2,
-  type LucideIcon,
 } from 'lucide-react'
 import { productApi, categoryApi, type ProductPayload } from '@/services'
 import { getErrorMessage } from '@/services/apiClient'
@@ -32,7 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { ImageUpload } from '@/components/admin/image-upload'
 import { PRODUCT_STATUS_META } from './products-page'
-import { calculateDiscountPercent, formatCurrency } from '@/lib'
+import { calculateDiscountPercent, formatCurrency, formatDate } from '@/lib'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import type { Category, Product, ProductMaterial, ProductStatus, PrinterType } from '@/types'
@@ -201,35 +195,28 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   )
 }
 
-/** Screen section card: icon + H2 + sub-copy + optional right meta (admin-product-edit.html sections). */
+/** Section card matching Figma `47:31279` — white surface, 1px border, 12px radius. */
 function SectionCard({
-  icon: Icon,
   title,
   desc,
   meta,
   children,
 }: {
-  icon: LucideIcon
   title: string
   desc?: string
   meta?: ReactNode
   children: ReactNode
 }) {
   return (
-    <section className="rounded-2xl border border-border bg-card/50 p-5 shadow-sm sm:p-6">
-      <div className="flex items-start justify-between gap-3 border-b border-border pb-3">
-        <div className="flex items-start gap-2.5">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-primary">
-            <Icon className="size-4" />
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-base font-bold text-foreground">{title}</h2>
-            {desc && <p className="text-xs text-muted-foreground">{desc}</p>}
-          </div>
+    <section className="rounded-xl border border-[#E5E7EB] bg-white p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-[17px] leading-6 font-bold text-[#111827]">{title}</h2>
+          {desc && <p className="mt-1 text-[12px] leading-4 text-[#6B7280]">{desc}</p>}
         </div>
         {meta}
       </div>
-      <div className="space-y-5 pt-4">{children}</div>
+      <div className="mt-5 space-y-5">{children}</div>
     </section>
   )
 }
@@ -327,8 +314,8 @@ export default function AdminProductEditPage() {
   if (loading) {
     return (
       <div className="grid gap-6 lg:grid-cols-2">
-        <Skeleton className="h-[30rem] rounded-2xl bg-muted" />
-        <Skeleton className="h-[30rem] rounded-2xl bg-muted" />
+        <Skeleton className="h-[30rem] rounded-xl bg-[#E5E7EB]" />
+        <Skeleton className="h-[30rem] rounded-xl bg-[#E5E7EB]" />
       </div>
     )
   }
@@ -337,62 +324,52 @@ export default function AdminProductEditPage() {
   const discount = calculateDiscountPercent(form.originalPrice, form.salePrice)
   const slugBase = `${window.location.origin}/san-pham/`
   const statusMeta = PRODUCT_STATUS_META[form.status ?? 'active']
+  const categoryName =
+    categories.find((c) => c._id === form.category)?.name ??
+    (product && typeof product.category === 'object' ? product.category.name : '—')
 
   return (
     <div className="space-y-6 pb-28">
-      {/* ============ Page header: breadcrumb + H1 + status chip + desc + actions (screen header) ============ */}
-      <div className="flex flex-col gap-4 border-b border-border pb-6 md:flex-row md:items-start md:justify-between">
+      {/* ============ Page header: back link + H1 + sub-line (Figma `47:31279`) ============ */}
+      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
-          <nav className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground" aria-label="Đường dẫn trang">
-            <span>3D RUBY</span>
-            <ChevronRight className="size-3" />
-            <span>Sản phẩm</span>
-            <ChevronRight className="size-3" />
-            <span className="text-foreground">{isNew ? 'Thêm mới' : 'Chỉnh sửa'}</span>
-          </nav>
-          <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground lg:text-3xl">
-              {isNew ? 'Thêm sản phẩm mới' : product?.name}
-            </h1>
-            {/* Chip: new = screen's "Bản nháp / Chưa xuất bản" (literally true — nothing saved yet);
-                edit = REAL `status` field (no server draft enum exists — products T3 ledger). */}
-            {isNew ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                <span className="size-2 rounded-full bg-amber-400" />
-                Bản nháp / Chưa xuất bản
-              </span>
-            ) : (
-              <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium', statusMeta.className)}>
-                <span className="size-1.5 rounded-full bg-current" />
-                {statusMeta.label}
-              </span>
-            )}
-          </div>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            Cấu hình thông số kỹ thuật in 3D, bảng giá định lượng và thiết lập tệp CAD/SLA để đồng bộ với xưởng chế tác.
+          <Link
+            to="/admin/san-pham"
+            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#6B7280] transition-colors hover:text-[#DC2626]"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
+            Quay lại danh sách sản phẩm
+          </Link>
+          <h1 className="mt-4 text-[26px] leading-tight font-bold tracking-tight text-[#111827] lg:text-[30px]">
+            {isNew ? 'Thêm sản phẩm mới' : `Chỉnh sửa ${product?.name ?? ''}`}
+          </h1>
+          <p className="mt-2 text-[13px] leading-5 text-[#6B7280]">
+            {isNew
+              ? 'Tạo hồ sơ sản phẩm mới cho cửa hàng.'
+              : `${product?.slug ? product.slug.toUpperCase() : 'Sản phẩm'} · Cập nhật thông tin đang hiển thị trên cửa hàng.`}
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-3">
-          {/* Legacy "Xem trang sản phẩm" link kept, restyled as the screen's preview action.
-              Hidden on new (no slug exists until the server creates it — dead link otherwise). */}
+
+        <div className="flex shrink-0 flex-wrap items-center gap-2 md:pt-7">
+          {/* Legacy "Xem trang sản phẩm" link kept (hidden on new — no slug until saved). */}
           {!isNew && product && (
-            <Button variant="outline" asChild className="min-h-11 border-border bg-muted/50 text-xs font-semibold">
+            <Button
+              variant="outline"
+              asChild
+              className="min-h-10 border-[#E5E7EB] bg-white text-[12px] font-semibold text-[#111827] hover:border-[#DC2626] hover:text-[#DC2626]"
+            >
               <Link to={`/san-pham/${product.slug}`}>
-                <Eye className="size-4" />
+                <Eye className="size-4" aria-hidden="true" />
                 Xem trước trên web
               </Link>
             </Button>
           )}
           {/* Omitted: "Tùy chọn nâng cao" — no backing behavior (no advanced-options payload/endpoint). */}
-          <Button onClick={handleSave} disabled={saving} className="min-h-11 text-xs font-bold">
-            <Save className="size-4" />
-            {saving ? 'Đang lưu...' : 'Lưu sản phẩm'}
-          </Button>
         </div>
       </div>
 
       {error && (
-        <div role="alert" className="-mt-2 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive">
+        <div role="alert" className="rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] px-4 py-3 text-[13px] text-[#B91C1C]">
           {error}
         </div>
       )}
@@ -403,17 +380,16 @@ export default function AdminProductEditPage() {
         <div className="space-y-6 lg:col-span-8">
           {/* CARD 1: THÔNG TIN CƠ BẢN */}
           <SectionCard
-            icon={FilePenLine}
             title="Thông tin cơ bản"
             desc="Tên nhận diện, đường dẫn URL chuẩn SEO và bài giới thiệu chi tiết."
             meta={
-              <span className="max-w-[40%] truncate font-mono text-xs text-muted-foreground" title={product?._id}>
+              <span className="max-w-[40%] truncate font-mono text-[11px] text-[#9CA3AF]" title={product?._id}>
                 {isNew ? 'ID: AUTO_GEN' : `ID: ${product?._id}`}
               </span>
             }
           >
             <div className="space-y-1.5">
-              <Label htmlFor="prod-name">
+              <Label htmlFor="prod-name" className="text-[12px] font-medium text-[#4B5563]">
                 Tên sản phẩm mô hình 3D <span className="text-destructive">*</span>
               </Label>
               <Input
@@ -421,6 +397,7 @@ export default function AdminProductEditPage() {
                 value={form.name}
                 onChange={(e) => set('name', e.target.value)}
                 placeholder="Nhập tên sản phẩm đầy đủ và chi tiết..."
+                className="h-10 border-[#E5E7EB] bg-white text-[13px] shadow-none"
                 aria-invalid={errors.name ? true : undefined}
                 aria-describedby={errors.name ? 'prod-name-error' : undefined}
               />
@@ -430,7 +407,7 @@ export default function AdminProductEditPage() {
             {/* `slug` IS in the validator (:13) but legacy never sent it — server generates it
                 (ensureUniqueSlug) → read-only display, payload untouched (P0). */}
             <div className="space-y-1.5">
-              <Label htmlFor="prod-slug">Đường dẫn tĩnh (Slug URL SEO)</Label>
+              <Label htmlFor="prod-slug" className="text-[12px] font-medium text-[#4B5563]">Đường dẫn tĩnh (Slug URL SEO)</Label>
               <div className="flex min-w-0">
                 {/* Origin prefix hidden under sm to keep overflow 0 @375/390 (screen shows the full
                     `store3d.vn/san-pham/` prefix; we render the REAL origin — the design domain is
@@ -443,7 +420,7 @@ export default function AdminProductEditPage() {
                   readOnly
                   value={product?.slug ?? ''}
                   placeholder="Tự sinh khi lưu sản phẩm"
-                  className="min-w-0 font-mono text-xs text-primary sm:rounded-l-none"
+                  className="min-w-0 border-[#E5E7EB] bg-white font-mono text-xs text-primary sm:rounded-l-none"
                 />
               </div>
               {isNew && (
@@ -455,7 +432,7 @@ export default function AdminProductEditPage() {
 
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <Label htmlFor="prod-desc">Mô tả chi tiết &amp; Quy cách hoàn thiện</Label>
+                <Label htmlFor="prod-desc" className="text-[12px] font-medium text-[#4B5563]">Mô tả chi tiết &amp; Quy cách hoàn thiện</Label>
                 {/* Real client-side count of the loaded/typed text (no fabricated figure). */}
                 <span className="text-xs text-muted-foreground">
                   Số từ: <strong className="font-mono text-primary">{wordCount}</strong>
@@ -469,6 +446,7 @@ export default function AdminProductEditPage() {
                 onChange={(e) => set('description', e.target.value)}
                 rows={7}
                 placeholder="Mô tả chi tiết sản phẩm..."
+                className="min-h-[160px] border-[#E5E7EB] bg-white text-[13px] shadow-none"
                 aria-invalid={errors.description ? true : undefined}
                 aria-describedby={errors.description ? 'prod-desc-error' : undefined}
               />
@@ -478,18 +456,17 @@ export default function AdminProductEditPage() {
 
           {/* CARD 2: PHÂN LOẠI & ĐẶC TÍNH IN 3D */}
           <SectionCard
-            icon={Factory}
-            title={'Phân loại & Đặc tính in 3D'}
+            title="Phân loại & Đặc tính in 3D"
             desc="Xác định vật liệu in, công nghệ sản xuất và kích thước thực thể."
           >
             <div className="space-y-1.5">
-              <Label htmlFor="prod-category">
+              <Label htmlFor="prod-category" className="text-[12px] font-medium text-[#4B5563]">
                 Danh mục chuyên biệt <span className="text-destructive">*</span>
               </Label>
               <Select value={form.category} onValueChange={(v) => set('category', v)}>
                 <SelectTrigger
                   id="prod-category"
-                  className="min-h-11 w-full"
+                  className="h-10 w-full border-[#E5E7EB] bg-white text-[13px] shadow-none"
                   aria-invalid={errors.category ? true : undefined}
                   aria-describedby={errors.category ? 'prod-category-error' : undefined}
                 >
@@ -578,14 +555,14 @@ export default function AdminProductEditPage() {
 
             <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-3">
               <div className="space-y-1.5">
-                <Label htmlFor="prod-size">Kích thước (D x R x C)</Label>
+                <Label htmlFor="prod-size" className="text-[12px] font-medium text-[#4B5563]">Kích thước (D x R x C)</Label>
                 <div className="relative">
                   <Input
                     id="prod-size"
                     value={form.size}
                     onChange={(e) => set('size', e.target.value)}
                     placeholder="VD: 28 x 18 x 30 cm"
-                    className="pr-9 font-mono text-xs"
+                    className="h-10 border-[#E5E7EB] bg-white pr-9 text-[13px] shadow-none"
                     aria-invalid={errors.size ? true : undefined}
                     aria-describedby={errors.size ? 'prod-size-error' : undefined}
                   />
@@ -600,13 +577,12 @@ export default function AdminProductEditPage() {
 
           {/* CARD 3: GIÁ BÁN & QUẢN LÝ TỒN KHO */}
           <SectionCard
-            icon={Coins}
-            title={'Giá bán & Quản lý tồn kho'}
-            desc="Biểu giá VND, mã lưu kho SKU và cấu hình chính sách cung ứng."
+            title="Giá bán & Tồn kho"
+            desc="Biểu giá VND và số lượng sẵn sàng giao."
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-1.5">
-                <Label htmlFor="prod-original-price">Giá niêm yết gốc (VND)</Label>
+                <Label htmlFor="prod-original-price" className="text-[12px] font-medium text-[#4B5563]">Giá niêm yết gốc (VND)</Label>
                 {/* Input behavior preserved from legacy (`type=number` + Number()); screen adds the
                     ₫ formatting as a read-only preview derived from the same value. */}
                 <Input
@@ -615,11 +591,11 @@ export default function AdminProductEditPage() {
                   min={0}
                   value={form.originalPrice || ''}
                   onChange={(e) => set('originalPrice', Number(e.target.value))}
-                  className="font-mono"
+                  className="h-10 border-[#E5E7EB] bg-white font-mono text-[13px] shadow-none"
                   aria-invalid={errors.originalPrice ? true : undefined}
                   aria-describedby={errors.originalPrice ? 'prod-original-price-error' : undefined}
                 />
-                <p className="font-mono text-[11px] text-muted-foreground line-through">
+                <p className="font-mono text-[11px] text-[#9CA3AF] line-through">
                   {formatCurrency(form.originalPrice)}
                 </p>
                 <FieldError id="prod-original-price-error" message={errors.originalPrice} />
@@ -627,7 +603,7 @@ export default function AdminProductEditPage() {
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="prod-sale-price" className="text-primary">Giá khuyến mãi ưu đãi</Label>
+                  <Label htmlFor="prod-sale-price" className="text-[12px] font-medium text-[#4B5563]">Giá khuyến mãi ưu đãi</Label>
                   {/* Real arithmetic on the two loaded form values (calculateDiscountPercent), not a mock. */}
                   {discount > 0 && (
                     <span className="rounded bg-destructive/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-destructive">
@@ -641,7 +617,7 @@ export default function AdminProductEditPage() {
                   min={0}
                   value={form.salePrice || ''}
                   onChange={(e) => set('salePrice', Number(e.target.value))}
-                  className="border-primary/70 font-mono font-bold text-primary"
+                  className="h-10 border-[#E5E7EB] bg-white font-mono text-[13px] font-semibold text-[#DC2626] shadow-none"
                   aria-invalid={errors.salePrice ? true : undefined}
                   aria-describedby={errors.salePrice ? 'prod-sale-price-error' : undefined}
                 />
@@ -650,7 +626,7 @@ export default function AdminProductEditPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="prod-stock">Tồn kho sẵn sàng giao</Label>
+                <Label htmlFor="prod-stock" className="text-[12px] font-medium text-[#4B5563]">Tồn kho sẵn sàng giao</Label>
                 <Input
                   id="prod-stock"
                   type="number"
@@ -658,7 +634,7 @@ export default function AdminProductEditPage() {
                   step={1}
                   value={form.stock || ''}
                   onChange={(e) => set('stock', Number(e.target.value))}
-                  className="font-mono"
+                  className="h-10 border-[#E5E7EB] bg-white font-mono text-[13px] shadow-none"
                   aria-invalid={errors.stock ? true : undefined}
                   aria-describedby={errors.stock ? 'prod-stock-error' : undefined}
                 />
@@ -668,59 +644,26 @@ export default function AdminProductEditPage() {
               {/* Omitted: "Mã SKU kiểm kê" — no SKU field in the product validator (see page JSDoc). */}
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="prod-status">Trạng thái bán hàng</Label>
-              <Select value={form.status} onValueChange={(v) => set('status', v as ProductStatus)}>
-                <SelectTrigger id="prod-status" className="min-h-11 w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {STATUS_OPTIONS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-3 pt-2">
-              <label
-                htmlFor="prod-featured"
-                className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-muted/40 p-3 transition-colors hover:bg-muted/60"
-              >
-                <input
-                  id="prod-featured"
-                  type="checkbox"
-                  checked={form.featured}
-                  onChange={(e) => set('featured', e.target.checked)}
-                  className="mt-0.5 size-4 shrink-0 rounded border-input accent-primary"
-                />
-                <span className="text-xs">
-                  <span className="block font-semibold text-foreground">Đặt làm Sản phẩm nổi bật (Featured)</span>
-                  <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                    Hiển thị ưu tiên trên Banner trang chủ, dải sản phẩm Hero và danh sách Flash Sale Obsidian.
-                  </span>
-                </span>
-              </label>
-              {/* Omitted: "Cho phép đặt hàng in theo yêu cầu (Print-on-demand)…" — no POD field in
-                  `createProductSchema`/Product model (validators/product.ts:11-25). */}
-            </div>
+            <p className="border-t border-[#F1F2F4] pt-4 text-[11px] leading-4 text-[#6B7280]">
+              Đơn vị tiền tệ: VND · Không thay đổi dữ liệu khi chưa lưu.
+            </p>
           </SectionCard>
 
           {/* DANGER ZONE — screen block verbatim; confirm dialog per overlays-spec TILE 02 template
               (overlays-spec.html:266-351 — warning icon + title + body + info box + keep/confirm
               footer; plan decision #7: no product-specific dialog is drawn on the screen, so the
               spec's destructive template is used). */}
-          <div className="flex flex-col gap-3 rounded-2xl border border-destructive/30 bg-destructive/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <h3 className="text-xs font-bold text-destructive">Vùng nguy hiểm</h3>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
+              <h3 className="text-[13px] font-bold text-[#B91C1C]">Vùng nguy hiểm</h3>
+              <p className="mt-0.5 text-[11px] leading-4 text-[#7F1D1D]">
                 Gỡ bỏ hoàn toàn sản phẩm, model CAD và lịch sử thông số kỹ thuật khỏi cơ sở dữ liệu.
               </p>
             </div>
             {!isNew && product && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="outline" className="min-h-11 shrink-0 border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive">
+                  <Button variant="outline" className="min-h-10 shrink-0 border-[#FCA5A5] bg-white text-[12px] font-semibold text-[#B91C1C] hover:border-[#B91C1C] hover:bg-[#FEE2E2] hover:text-[#B91C1C]">
                     <Trash2 className="size-4" />
                     Xóa sản phẩm này
                   </Button>
@@ -765,11 +708,73 @@ export default function AdminProductEditPage() {
         </div>
 
         {/* ─────────── RIGHT COLUMN ─────────── */}
-        <div className="space-y-6 lg:col-span-4">
+        <div className="order-first space-y-5 lg:order-none lg:col-span-4">
+          <SectionCard title="Trạng thái sản phẩm">
+            {/* Real `status` field (no server draft enum exists — products T3 ledger). */}
+            <span
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-semibold',
+                statusMeta.className,
+              )}
+            >
+              <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+              {statusMeta.label}
+            </span>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="prod-status" className="text-[12px] font-medium text-[#4B5563]">
+                Hiển thị trên cửa hàng
+              </Label>
+              <Select value={form.status} onValueChange={(v) => set('status', v as ProductStatus)}>
+                <SelectTrigger id="prod-status" className="h-10 w-full border-[#E5E7EB] text-[13px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {STATUS_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <label
+              htmlFor="prod-featured"
+              className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3 transition-colors hover:bg-[#F3F4F6]"
+            >
+              <input
+                id="prod-featured"
+                type="checkbox"
+                checked={form.featured}
+                onChange={(e) => set('featured', e.target.checked)}
+                className="mt-0.5 size-4 shrink-0 rounded border-[#D1D5DB] accent-[#DC2626]"
+              />
+              <span className="text-[12px]">
+                <span className="block font-semibold text-[#111827]">Sản phẩm nổi bật</span>
+                <span className="mt-0.5 block text-[11px] leading-4 text-[#6B7280]">
+                  Ưu tiên hiển thị trên trang chủ.
+                </span>
+              </span>
+            </label>
+            {/* Omitted: "Cho phép đặt hàng in theo yêu cầu (Print-on-demand)…" — no POD field in
+                `createProductSchema`/Product model (validators/product.ts:11-25). */}
+
+            <dl className="space-y-2 border-t border-[#F1F2F4] pt-4 text-[12px]">
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-[#6B7280]">Chủ đề</dt>
+                <dd className="truncate font-medium text-[#111827]">{categoryName}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-[#6B7280]">Lần cập nhật gần nhất</dt>
+                <dd className="text-right font-medium text-[#111827]">
+                  {isNew || !product ? 'Chưa lưu' : formatDate(product.updatedAt)}
+                </dd>
+              </div>
+            </dl>
+          </SectionCard>
+
           <SectionCard
-            icon={Images}
-            title={`Thư viện ảnh (${form.images.length}/8 ảnh)`}
-            meta={<span className="shrink-0 font-mono text-[11px] text-muted-foreground">Tối đa 8 ảnh</span>}
+            title={`Thư viện hình ảnh (${form.images.length}/8)`}
+            meta={<span className="shrink-0 font-mono text-[11px] text-[#9CA3AF]">Tối đa 8 ảnh</span>}
           >
             {/* C7 + decision #8: current images via `resolveImageUrl` inside ImageUpload; upload =
                 multipart POST /api/upload field `image` (legacy mechanism, restyled). 1–8 and 5MB
@@ -783,12 +788,12 @@ export default function AdminProductEditPage() {
             />
             <FieldError id="prod-images-error" message={errors.images} />
             {/* Screen tip box (static copy, no data claim). */}
-            <div className="space-y-1.5 rounded-xl border border-border bg-muted/40 p-3">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
-                <Lightbulb className="size-3.5" />
+            <div className="space-y-1.5 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3">
+              <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#DC2626]">
+                <Lightbulb className="size-3.5" aria-hidden="true" />
                 Mẹo chụp ảnh chuẩn Obsidian
               </div>
-              <p className="text-[11px] leading-relaxed text-muted-foreground">
+              <p className="text-[11px] leading-relaxed text-[#6B7280]">
                 Sử dụng ánh sáng viền (rim light) màu xanh dương nhẹ để làm nổi bật từng góc cạnh điêu khắc 3D
                 trên phông nền đen thuần.
               </p>
@@ -802,20 +807,29 @@ export default function AdminProductEditPage() {
         </div>
       </div>
 
-      {/* ============ STICKY ACTION FOOTER (screen footer; auto-save line omitted — no autosave) ============ */}
-      <div className="fixed right-0 bottom-0 left-0 z-30 border-t border-border bg-card/90 backdrop-blur-md lg:left-60">
-        <div className="flex flex-wrap items-center justify-end gap-2 px-4 py-3 sm:px-6 lg:px-8">
-          <Button
-            variant="outline"
-            onClick={() => navigate('/admin/san-pham')}
-            className="min-h-11 border-border bg-muted/50 text-xs font-semibold"
-          >
-            Hủy thay đổi
-          </Button>
-          <Button onClick={handleSave} disabled={saving} className="min-h-11 text-xs font-bold">
-            <Save className="size-4" />
-            {saving ? 'Đang lưu...' : 'Lưu & Cập nhật danh mục'}
-          </Button>
+      {/* ============ STICKY ACTION FOOTER (Figma footer; auto-save line omitted — no autosave) ============ */}
+      <div className="fixed right-0 bottom-0 left-0 z-30 border-t border-[#E5E7EB] bg-white/95 backdrop-blur-md lg:left-[260px]">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-6">
+          <p className="text-[11px] leading-4 text-[#6B7280]">
+            Giá niêm yết hiện tại: <span className="font-medium text-[#111827]">{formatCurrency(form.salePrice)}</span>
+            {' · '}Tồn kho: <span className="font-medium text-[#111827]">{form.stock.toLocaleString('vi-VN')}</span>
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={() => navigate('/admin/san-pham')}
+              className="min-h-10 border-[#E5E7EB] bg-white px-5 text-[13px] font-semibold text-[#111827] hover:border-[#DC2626] hover:text-[#DC2626]"
+            >
+              Hủy
+            </Button>
+            <Button
+              onClick={handleSave}
+              disabled={saving}
+              className="min-h-10 bg-[#DC2626] px-5 text-[13px] font-semibold text-white hover:bg-[#B91C1C]"
+            >
+              {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

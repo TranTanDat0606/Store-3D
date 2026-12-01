@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronDown, Heart, ShoppingCart, ShoppingBag, Star, Upload } from 'lucide-react'
+import { ChevronDown, Heart, ShoppingCart } from 'lucide-react'
 import { useWishlist } from '@/contexts/WishlistContext'
 import { useCart } from '@/contexts/CartContext'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { EmptyState } from '@/components/common/empty-state'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
-import { cn, formatCurrency, calculateDiscountPercent, resolveImageUrl } from '@/lib'
+import { formatCurrency, calculateDiscountPercent, resolveImageUrl } from '@/lib'
 import type { Product } from '@/types'
 
 /**
@@ -96,9 +96,9 @@ export default function WishlistPage() {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="bg-muted h-72 animate-pulse rounded-xl" />
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="bg-muted h-80 animate-pulse rounded-xl" />
         ))}
       </div>
     )
@@ -106,50 +106,46 @@ export default function WishlistPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* ================= TITLE & CONTROLS CARD ================= */}
-      <div className="border-border bg-card rounded-xl border p-4 shadow-sm md:p-6">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-          <div>
-            <h1 className="text-foreground flex flex-wrap items-center gap-2.5 text-xl font-bold md:text-2xl">
-              <span>Sản phẩm yêu thích</span>
-              <span className="border-primary/30 bg-primary/10 text-primary rounded-full border px-2.5 py-0.5 text-sm font-normal">
-                {products.length}
-              </span>
-            </h1>
-            <p className="text-muted-foreground mt-1 max-w-xl text-xs md:text-sm">
-              Bộ sưu tập các mô hình Resin 8K Ultra và FDM độc bản bạn đang quan tâm và theo dõi giá.
-            </p>
-          </div>
+      {/* Toolbar — Figma wishlist frame (`47:29981`): saved count left, actions right */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-[14px] leading-5 font-semibold text-[#111827]">
+          Đã lưu {products.length} sản phẩm
+        </p>
 
-          {/* Hide-on-empty: controls only exist when there is a list to sort/add */}
-          {products.length > 0 && (
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="relative inline-block text-left">
-                <select
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value as SortKey)}
-                  aria-label="Sắp xếp danh sách yêu thích"
-                  className="border-border bg-background text-foreground cursor-pointer appearance-none rounded-lg border py-2 pr-8 pl-3 text-xs focus:border-primary focus:ring-primary/40 focus:outline-none focus:ring-1"
-                >
-                  <option value="recent">Mới thêm gần nhất</option>
-                  <option value="price-asc">Giá: Thấp đến cao</option>
-                  <option value="price-desc">Giá: Cao đến thấp</option>
-                  {/* Omitted (no backing metric — logged): "Được quan tâm nhất" */}
-                </select>
-                <ChevronDown className="text-muted-foreground pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2" />
-              </div>
-              <button
-                type="button"
-                onClick={handleAddAll}
-                disabled={inStockCount === 0}
-                className="border-primary text-primary hover:bg-primary hover:text-primary-foreground inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-all active:scale-95 disabled:pointer-events-none disabled:opacity-50"
+        {/* Hide-on-empty: controls only exist when there is a list to sort/add */}
+        {products.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative inline-block text-left">
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as SortKey)}
+                aria-label="Sắp xếp danh sách yêu thích"
+                className="h-10 cursor-pointer appearance-none rounded-lg border border-[#E5E7EB] bg-white py-0 pr-9 pl-3 text-[13px] text-[#111827] focus:border-primary focus:ring-primary/30 focus:outline-none focus:ring-1"
               >
-                <ShoppingCart className="size-4" />
-                <span>Thêm tất cả vào giỏ hàng</span>
-              </button>
+                <option value="recent">Mới thêm gần nhất</option>
+                <option value="price-asc">Giá: Thấp đến cao</option>
+                <option value="price-desc">Giá: Cao đến thấp</option>
+                {/* Omitted (no backing metric — logged): "Được quan tâm nhất" */}
+              </select>
+              <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-[#9CA3AF]" />
             </div>
-          )}
-        </div>
+            <button
+              type="button"
+              onClick={handleAddAll}
+              disabled={inStockCount === 0}
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#E5E7EB] px-4 text-[13px] font-semibold text-[#111827] transition-colors hover:border-primary hover:text-primary disabled:pointer-events-none disabled:opacity-50"
+            >
+              <ShoppingCart className="size-4" />
+              <span>Thêm tất cả vào giỏ</span>
+            </button>
+            <Link
+              to="/san-pham"
+              className="inline-flex h-10 items-center justify-center rounded-lg border border-[#E5E7EB] px-4 text-[13px] font-semibold text-[#111827] transition-colors hover:border-primary hover:text-primary"
+            >
+              Tiếp tục mua sắm
+            </Link>
+          </div>
+        )}
       </div>
 
       {products.length === 0 ? (
@@ -166,17 +162,18 @@ export default function WishlistPage() {
       ) : (
         <>
           {/* ================= PRODUCT GRID ================= */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-5 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {sorted.map((product) => {
               const discountPercent = calculateDiscountPercent(product.originalPrice, product.salePrice)
               const isOutOfStock = product.stock <= 0
+              const category = typeof product.category === 'object' ? product.category : null
               return (
                 <article
                   key={product._id}
-                  className="border-border bg-card group relative flex h-full flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/10"
+                  className="group flex h-full flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white transition-colors hover:border-[#D1D5DB]"
                 >
                   {/* Media box: the ONE link (image → PDP) */}
-                  <div className="bg-muted relative aspect-square overflow-hidden">
+                  <div className="relative aspect-[10/7] overflow-hidden bg-white">
                     <Link
                       to={`/san-pham/${product.slug}`}
                       aria-label={product.name}
@@ -187,127 +184,89 @@ export default function WishlistPage() {
                         alt={product.name}
                         loading="lazy"
                         decoding="async"
-                        className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        className="size-full object-contain transition-transform duration-500 ease-out group-hover:scale-105"
                       />
                     </Link>
 
-                    {/* Badges */}
-                    <div className="absolute top-2.5 left-2.5 z-10 flex flex-col items-start gap-1">
-                      {discountPercent > 0 && (
-                        <span className="bg-destructive text-destructive-foreground rounded px-2 py-0.5 text-[10px] font-bold shadow-sm">
-                          -{discountPercent}%
-                        </span>
-                      )}
-                      <span className="border-border/40 bg-background/90 text-muted-foreground rounded border px-2 py-0.5 text-[10px] font-medium backdrop-blur-sm">
-                        {product.material}
+                    {discountPercent > 0 && (
+                      <span className="bg-primary absolute top-3 left-3 z-10 rounded px-2 py-0.5 text-[11px] font-bold text-white">
+                        -{discountPercent}%
                       </span>
-                      {isOutOfStock && (
-                        <span className="bg-muted-foreground/90 text-background rounded px-2 py-0.5 text-[10px] font-bold">
-                          Hết hàng
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Unsave (screen: "Bỏ khỏi yêu thích") — existing remove logic */}
-                    <button
-                      type="button"
-                      onClick={() => void handleRemove(product)}
-                      title="Bỏ khỏi yêu thích"
-                      aria-label={`Bỏ ${product.name} khỏi yêu thích`}
-                      className="border-primary/40 bg-background/80 text-primary absolute top-2.5 right-2.5 z-10 flex size-8 items-center justify-center rounded-full border backdrop-blur-sm shadow-md transition-all hover:scale-110 active:scale-95"
-                    >
-                      <Heart className="size-4 fill-current" />
-                    </button>
+                    )}
+                    {isOutOfStock && (
+                      <span className="absolute top-3 right-3 z-10 rounded bg-[#111827]/80 px-2 py-0.5 text-[11px] font-bold text-white">
+                        Hết hàng
+                      </span>
+                    )}
                   </div>
 
                   {/* Body */}
-                  <div className="flex flex-1 flex-col justify-between gap-2.5 p-3.5">
-                    <div>
-                      <div className="mb-1 flex items-center justify-between gap-2 text-[11px]">
-                        <span className="flex items-center gap-1">
-                          <Star className="fill-warning text-warning size-3" />
-                          <span className="text-foreground font-bold">
-                            {product.rating > 0 ? product.rating.toFixed(1) : 'Mới'}
+                  <div className="flex flex-1 flex-col p-4 sm:p-5">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                      <span className="line-clamp-1 text-[12px] leading-4 font-semibold tracking-[0.08em] text-[#6B7280] uppercase">
+                        {category?.name ?? '3D Model'}
+                      </span>
+                      <span className="flex shrink-0 items-baseline gap-2">
+                        {discountPercent > 0 && (
+                          <span className="text-[13px] text-[#9CA3AF] line-through tabular-nums">
+                            {formatCurrency(product.originalPrice)}
                           </span>
-                          <span className="text-muted-foreground">({product.reviewCount})</span>
+                        )}
+                        <span className="text-[18px] leading-6 font-bold text-[#111827] tabular-nums">
+                          {formatCurrency(product.salePrice)}
                         </span>
-                        <span
-                          className={cn(
-                            'truncate font-medium',
-                            product.stock > 3 ? 'text-success' : 'text-warning'
-                          )}
-                        >
-                          {stockLabel(product.stock)}
-                        </span>
-                      </div>
+                      </span>
+                    </div>
+
+                    <h3 className="mt-2 line-clamp-2 text-[18px] leading-[26px] font-bold text-[#111827]">
                       <Link
                         to={`/san-pham/${product.slug}`}
-                        className="text-foreground line-clamp-2 text-sm leading-snug font-bold transition-colors hover:text-primary"
+                        className="transition-colors hover:text-primary"
                       >
                         {product.name}
                       </Link>
-                    </div>
+                    </h3>
 
-                    {/* Price + per-card action (existing move-to-cart, screen button) */}
-                    <div className="border-border/60 flex items-end justify-between gap-2 border-t pt-2">
-                      <div className="min-w-0">
-                        {discountPercent > 0 && (
-                          <div className="text-muted-foreground text-[11px] line-through">
-                            {formatCurrency(product.originalPrice)}
-                          </div>
-                        )}
-                        <div className="text-primary text-base font-extrabold">
-                          {formatCurrency(product.salePrice)}
-                        </div>
-                      </div>
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-4">
+                      <p className="line-clamp-1 text-[13px] leading-[19px] text-[#6B7280]">
+                        {stockLabel(product.stock)}
+                        {product.material ? ` · ${product.material}` : ''}
+                      </p>
                       <button
                         type="button"
                         onClick={() => void handleMoveToCart(product)}
                         disabled={isOutOfStock}
-                        title={isOutOfStock ? 'Hết hàng' : 'Thêm vào giỏ'}
                         aria-label={
                           isOutOfStock
                             ? `${product.name} hết hàng`
                             : `Chuyển ${product.name} vào giỏ hàng`
                         }
-                        className={cn(
-                          'flex size-9 shrink-0 items-center justify-center rounded-xl transition-all active:scale-90',
-                          isOutOfStock
-                            ? 'bg-muted text-muted-foreground cursor-not-allowed'
-                            : 'bg-primary text-primary-foreground hover:brightness-110 shadow-md shadow-primary/20'
-                        )}
+                        className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-primary px-5 text-[13px] font-semibold text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        <ShoppingBag className="size-4" />
+                        {isOutOfStock ? 'Hết hàng' : 'Mua ngay'}
                       </button>
                     </div>
                   </div>
+
+                  {/* Unsave — existing remove logic, Figma footer link */}
+                  <button
+                    type="button"
+                    onClick={() => void handleRemove(product)}
+                    aria-label={`Xóa ${product.name} khỏi yêu thích`}
+                    className="border-t border-[#E5E7EB] py-3 text-center text-[13px] font-medium text-[#6B7280] transition-colors hover:text-primary"
+                  >
+                    Xóa khỏi yêu thích
+                  </button>
                 </article>
               )
             })}
           </div>
 
-          {/* ================= ON-DEMAND 3D PRINTING BANNER ================= */}
-          <section className="border-primary/30 bg-muted/40 relative flex flex-col gap-4 overflow-hidden rounded-2xl border p-5 shadow-md sm:flex-row sm:items-center sm:justify-between md:p-6">
-            <div className="flex items-center gap-4">
-              <div className="border-primary/40 bg-primary/10 text-primary flex size-12 shrink-0 items-center justify-center rounded-xl border">
-                <Upload className="size-5" />
-              </div>
-              <div>
-                <p className="text-foreground text-base font-bold">Bạn có file 3D muốn in riêng?</p>
-                <p className="text-muted-foreground mt-0.5 text-xs">
-                  Gửi file STL / OBJ ngay để nhận báo giá tự động công nghệ Resin &amp; FDM trong 2h.
-                </p>
-              </div>
-            </div>
-            {/* No file-upload flow exists → routes to the contact page (logged). */}
-            <Link
-              to="/lien-he"
-              className="bg-primary text-primary-foreground hover:brightness-110 inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold transition-all active:scale-95"
-            >
-              <Upload className="size-4" />
-              <span>Gửi file in 3D</span>
-            </Link>
-          </section>
+          <p className="text-[12px] leading-5 text-[#6B7280]">
+            Danh sách yêu thích không giữ hàng. Giá và tình trạng sản phẩm được kiểm tra lại khi
+            thanh toán.
+          </p>
+
         </>
       )}
     </div>

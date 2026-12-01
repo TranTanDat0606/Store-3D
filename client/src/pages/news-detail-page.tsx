@@ -1,24 +1,18 @@
 import { useEffect, useState, useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  CalendarDays,
+  ArrowLeft,
   ChevronDown,
-  Clock,
+  Link2,
   List,
   Newspaper,
-  Phone,
   Share2,
-  Link2,
-  ShieldCheck,
-  Upload,
   Wrench,
-  ArrowRight,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { newsApi } from '@/services'
 import { usePublicSettings } from '@/hooks/usePublicSettings'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { Breadcrumb } from '@/components/common/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDate, resolveImageUrl } from '@/lib'
@@ -27,20 +21,23 @@ import { parseMarkdownToHtml, type ParsedContent } from '@/lib/markdown'
 import type { News } from '@/types'
 
 /**
- * Trang chi tiết Tin tức — rebuild theo màn hình `.stitch/designs/news-detail.html`
- * (Plan 5 T2).
+ * Trang chi tiết Tin tức — rebuild theo frame Figma `47:30608` (news-detail.png):
+ * breadcrumb, category eyebrow, tiêu đề + excerpt + meta, ảnh hero full-width,
+ * TOC dính cột trái ("Trong bài viết") + body markdown, dòng "Chủ đề" +
+ * "Tất cả bài viết", và 2 bài liên quan.
  *
  * PRESERVED (logic byte-equivalent — Review Focus #6): slug fetch
  * `newsApi.getBySlug` + error→404 path (GAP-12: draft slug = 404, giữ nguyên),
  * markdown pipeline `parseMarkdownToHtml` + `dangerouslySetInnerHTML`,
  * TOC generation từ headings (h2/h3) + IntersectionObserver scroll-spy +
  * `scrollToHeading` (HEADER_OFFSET), reading-progress scroll handler,
- * skeleton + not-found states, đích điều hướng `/tin-tuc` & `/tin-tuc/:slug`.
- * Chỉ restyle tokens-only (loại bg-grid hack — T3 sweep residual, survey §6.9).
+ * skeleton + not-found states, share Facebook + copy-link thật,
+ * đích điều hướng `/tin-tuc` & `/tin-tuc/:slug`.
  *
  * Omissions trung thực (decision #4/#5 — không có field server, JSDoc tại vị
  * trí render; News model = server/src/models/News.ts:8-20):
- * - Tag chips "Chủ đề:" (news-detail.html:417-425): không có tags field.
+ * - Tag chips "Chủ đề:" nhiều tag (news-detail.html:417-425): không có tags
+ *   field → chỉ render category thật.
  * - Social reactions "Hữu ích (184)" + "Lưu bài" (news-detail.html:428-435):
  *   không có reactions/bookmark field; "(184)" = fabricated count (AC6).
  * - Inline product showcase card (news-detail.html:335-365): không có
@@ -49,21 +46,18 @@ import type { News } from '@/types'
  *   endpoint.
  * - View count "1.2k lượt xem" (news-detail.html:199-202): không có
  *   view-count field.
- * - Verified badge (news-detail.html:185) + role subtitle "Ban Chế tác &
- *   Đảm bảo chất lượng STORE 3D" (news-detail.html:187): không có
- *   verified/role field (cùng lớp T1 hero role omission).
- * - Support card "Chi phí tư vấn: Miễn phí 100%" row (news-detail.html:495-498):
- *   fixed service claim (decision #5, AC6) → row omitted; clause "miễn phí"
- *   also dropped from card body copy.
- * - Support card TOÀN BỘ ẩn khi cả `hotline` lẫn `supportHours` đều absent
- *   (decision #10, survey §5; live DB = `{}` → card hidden).
+ * - Verified badge + role subtitle: không có verified/role field.
+ * - CTA band "Tạo mô hình in 3D của riêng bạn" (news-detail.html:623-663):
+ *   Figma frame kết thúc ở bài liên quan → bỏ band marketing (không mất dữ
+ *   liệu; link /lien-he vẫn có ở header/footer).
+ * - Support card chỉ render khi `hotline`/`supportHours` có giá trị
+ *   (decision #10; live DB = `{}` → ẩn).
  *
  * Client-derived presentation (không bịa dữ liệu — tính từ data thật):
  * - Read-time "N phút đọc": KHÔNG có read-time field; tính 200 từ/phút trên
- *   content đã bỏ HTML — formula byte-identical sao chép từ T1
- *   (news-page.tsx:68-75, hàm page-local không export — tránh sửa shared file).
+ *   content đã bỏ HTML.
  * - Share "Chia sẻ Facebook" = sharer URL thật (client-side, không cần server);
- *   "Sao chép liên kết" = clipboard thật (handler design news-detail.html:208).
+ *   "Sao chép liên kết" = clipboard thật.
  */
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -82,16 +76,6 @@ function estimateReadMinutes(content?: string): number {
   const text = (content ?? '').replace(/<[^>]*>/g, ' ')
   const words = text.split(/\s+/).filter(Boolean).length
   return Math.max(1, Math.round(words / WORDS_PER_MINUTE))
-}
-
-/** Tối đa 2 chữ cái đầu từ — thay cho avatar (không có author photo, survey §6.6). */
-function authorInitials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w.charAt(0).toUpperCase())
-    .join('')
 }
 
 const HEADER_OFFSET = 100
@@ -161,14 +145,9 @@ function TocDesktop({ headings }: { headings: HeadingItem[] }) {
   if (!headings.length) return null
 
   return (
-    <nav aria-label="Mục lục bài viết" className="border-border/60 bg-card rounded-2xl border p-6 shadow-sm">
-      <div className="border-border/60 mb-4 flex items-center gap-2 border-b pb-3">
-        <List className="text-primary size-4" aria-hidden="true" focusable="false" />
-        <h3 className="text-foreground text-xs font-bold tracking-[0.14em] uppercase">
-          Mục lục bài viết
-        </h3>
-      </div>
-      <ul className="space-y-1.5">
+    <nav aria-label="Mục lục bài viết" className="hidden lg:block">
+      <h3 className="text-[13px] leading-5 font-bold text-[#111827]">Trong bài viết</h3>
+      <ul className="mt-3 space-y-2.5">
         {headings.map((h, i) => {
           const active = activeId === h.id
           return (
@@ -176,17 +155,14 @@ function TocDesktop({ headings }: { headings: HeadingItem[] }) {
               <button
                 onClick={() => scrollToHeading(h.id)}
                 className={cn(
-                  'flex w-full items-start gap-2.5 rounded-lg border-l-2 py-1.5 pr-3 pl-3 text-left text-[13px] leading-snug transition-all duration-150',
-                  h.level === 3 && 'ml-4',
+                  'block w-full text-left text-[13px] leading-5 transition-colors',
+                  h.level === 3 && 'pl-3',
                   active
-                    ? 'border-primary bg-muted font-bold text-primary'
-                    : 'border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                    ? 'text-primary font-medium'
+                    : 'text-[#6B7280] hover:text-[#111827]'
                 )}
               >
-                <span className={cn('font-mono text-xs', active ? 'text-primary' : 'text-muted-foreground/60')}>
-                  {i + 1}.
-                </span>
-                <span className="min-w-0 break-words">{h.text}</span>
+                {h.text}
               </button>
             </li>
           )
@@ -314,7 +290,7 @@ export default function NewsDetailPage() {
           // (tổng ≤ 1 bài → sau filter = 0).
           const res = await newsApi.list({ limit: 4 })
           if (!cancelled) {
-            setRelated(res.data.filter((item) => item.slug !== n.slug).slice(0, 3))
+            setRelated(res.data.filter((item) => item.slug !== n.slug).slice(0, 2))
           }
         } catch { /* ignore */ }
       })
@@ -379,346 +355,248 @@ export default function NewsDetailPage() {
       : '#'
 
   return (
-    <div className="relative min-h-screen">
+    <div className="relative">
       <ReadingProgress />
 
-      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
-        {/* Breadcrumb — theo screen: Trang chủ / Tin tức & Cẩm nang / {category} / {title} */}
-        {/* flex-wrap: chuỗi 4 crumb dài (title) tràn ~2px @375 nếu bắt flex
-            nowrap — fix qua className prop, KHÔNG sửa shared Breadcrumb. */}
-        <Breadcrumb
-          className="mb-8 flex-wrap"
-          items={[
-            { label: 'Tin tức & Cẩm nang', href: '/tin-tuc' },
-            { label: categoryLabel, href: `/tin-tuc?category=${news.category}` },
-            { label: news.title },
-          ]}
-        />
+      <div className="mx-auto w-full max-w-[1240px] px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+        {/* Breadcrumb (Figma news-detail frame) */}
+        <nav
+          aria-label="Đường dẫn trang"
+          className="flex flex-wrap items-center gap-2 text-[13px] leading-5"
+        >
+          <Link to="/" className="text-[#6B7280] transition-colors hover:text-primary">
+            Trang chủ
+          </Link>
+          <span className="text-[#D1D5DB]">/</span>
+          <Link to="/tin-tuc" className="text-[#6B7280] transition-colors hover:text-primary">
+            Tin tức
+          </Link>
+          {categoryLabel !== 'Tin tức' && (
+            <>
+              <span className="text-[#D1D5DB]">/</span>
+              <span className="text-[#111827]">{categoryLabel}</span>
+            </>
+          )}
+        </nav>
 
-        {/* Article header (news-detail.html:166-215) — category chip + H1 + meta row */}
-        <header className="mb-8 max-w-4xl">
-          <div className="border-primary/30 bg-muted text-primary mb-4 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold tracking-wider uppercase">
-            <span className="bg-primary size-1.5 animate-pulse rounded-full" />
+        {/* Article header */}
+        <header className="mt-4">
+          <p className="text-primary text-[11px] leading-4 font-bold tracking-[0.12em] uppercase">
             {categoryLabel}
-          </div>
-          <h1 className="text-3xl leading-[1.2] font-extrabold tracking-tight break-words sm:text-4xl md:text-5xl">
+          </p>
+          <h1 className="mt-3 max-w-4xl text-[28px] leading-9 font-bold break-words text-[#111827] sm:text-[36px] sm:leading-[46px]">
             {news.title}
           </h1>
-          <div className="border-border/60 mt-6 flex flex-wrap items-center justify-between gap-4 border-y py-4 text-sm">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="border-primary/50 bg-muted text-primary flex size-11 shrink-0 items-center justify-center rounded-full border text-sm font-bold">
-                {authorInitials(news.author)}
-              </div>
-              <div className="min-w-0">
-                <p className="text-foreground truncate text-sm font-bold">{news.author}</p>
-                {/* Role subtitle "Ban Chế tác & Đảm bảo chất lượng STORE 3D" + verified
-                    badge OMIT — không có role/verified field (JSDoc đầu file). */}
-              </div>
+          {news.excerpt && (
+            <p className="mt-3 max-w-4xl text-[15px] leading-6 text-[#6B7280]">{news.excerpt}</p>
+          )}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-[12px] leading-5 text-[#6B7280]">
+              <span>{formatDate(published)}</span>
+              <span aria-hidden="true">·</span>
+              <span>{estimateReadMinutes(news.content)} phút đọc</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-medium text-[#111827]">{news.author}</span>
             </div>
-            <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-              <div className="text-muted-foreground flex items-center gap-1.5 text-xs sm:text-sm">
-                <CalendarDays className="size-4" aria-hidden="true" focusable="false" />
-                <span>{formatDate(published)}</span>
-              </div>
-              {/* Read-time = client-derived (200 từ/phút, JSDoc đầu file) — thay cho
-                  "5 phút đọc" bị BỎ ở T3 (nay computable từ content thật, cùng formula T1). */}
-              <div className="text-muted-foreground flex items-center gap-1.5 text-xs sm:text-sm">
-                <Clock className="size-4" aria-hidden="true" focusable="false" />
-                <span>{estimateReadMinutes(news.content)} phút đọc</span>
-              </div>
-              {/* View count "1.2k lượt xem" OMIT — không có view-count field. */}
-              <div className="border-border/60 flex items-center gap-2 border-l pl-4">
-                <a
-                  href={shareUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Chia sẻ Facebook"
-                  aria-label="Chia sẻ Facebook"
-                  className="bg-muted hover:bg-muted/70 text-muted-foreground hover:text-primary flex size-11 items-center justify-center rounded-lg transition-all active:scale-95"
-                >
-                  <Share2 className="size-4" aria-hidden="true" focusable="false" />
-                </a>
-                <button
-                  title="Sao chép liên kết"
-                  aria-label="Sao chép liên kết"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(window.location.href)
-                    toast.success('Đã sao chép liên kết bài viết!')
-                  }}
-                  className="bg-muted hover:bg-muted/70 text-muted-foreground hover:text-primary flex size-11 items-center justify-center rounded-lg transition-all active:scale-95"
-                >
-                  <Link2 className="size-4" aria-hidden="true" focusable="false" />
-                </button>
-                {/* "Lưu bài" (bookmark) button OMIT — không có bookmark persistence
-                    endpoint cho bài viết (JSDoc đầu file). */}
-              </div>
+            {/* Share actions preserved (real Facebook sharer URL + clipboard). */}
+            <div className="flex items-center gap-2">
+              <a
+                href={shareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Chia sẻ Facebook"
+                aria-label="Chia sẻ Facebook"
+                className="flex size-9 items-center justify-center rounded-lg border border-[#E5E7EB] text-[#6B7280] transition-colors hover:border-primary hover:text-primary"
+              >
+                <Share2 className="size-4" aria-hidden="true" focusable="false" />
+              </a>
+              <button
+                type="button"
+                title="Sao chép liên kết"
+                aria-label="Sao chép liên kết"
+                onClick={() => {
+                  navigator.clipboard?.writeText(window.location.href)
+                  toast.success('Đã sao chép liên kết bài viết!')
+                }}
+                className="flex size-9 items-center justify-center rounded-lg border border-[#E5E7EB] text-[#6B7280] transition-colors hover:border-primary hover:text-primary"
+              >
+                <Link2 className="size-4" aria-hidden="true" focusable="false" />
+              </button>
             </div>
           </div>
         </header>
 
-        {/* ═══════ 2-COLUMN LAYOUT (grid per screen) ═══════ */}
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-          {/* ─── MAIN ARTICLE COLUMN (8 cols) ─── */}
-          {/* AC9: `<section>`, không phải `<main>` — shell (layouts/main-layout.tsx)
-              sở hữu `<main>` duy nhất của page (Plan 4 AC9 fix giữ nguyên). */}
-          <section className="min-w-0 lg:col-span-8">
+        {/* Hero image — full content width (Figma) */}
+        {news.thumbnail && (
+          <div className="mt-6 overflow-hidden rounded-xl bg-[#F9FAFB]">
+            <img
+              src={resolveImageUrl(news.thumbnail)}
+              alt={news.title}
+              decoding="async"
+              className="max-h-[520px] w-full object-cover"
+            />
+          </div>
+        )}
+
+        {/* Two-column: sticky TOC (left) + article body (right) */}
+        <div className="mt-8 flex flex-col gap-8 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-12">
+          <aside className="order-2 lg:sticky lg:top-24 lg:order-none lg:self-start">
+            <TocDesktop headings={headings} />
+
+            {/* Support card — settings hide-on-absent (live DB `{}` → hidden).
+                Figma has no equivalent block; kept because hotline/hours are
+                real owner-provided data when configured. */}
+            {(hotline || supportHours) && (
+              <div className="mt-8 rounded-xl border border-[#E5E7EB] bg-white p-4">
+                <div className="flex items-center gap-2.5">
+                  <span className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg">
+                    <Wrench className="size-4" aria-hidden="true" focusable="false" />
+                  </span>
+                  <div className="min-w-0">
+                    <h4 className="text-[13px] leading-5 font-semibold text-[#111827]">
+                      Tư vấn bảo dưỡng mô hình
+                    </h4>
+                    <p className="text-[11px] leading-4 text-[#9CA3AF]">Xưởng Chế tác 3D RUBY</p>
+                  </div>
+                </div>
+                <div className="mt-3 space-y-1.5 border-t border-[#F3F4F6] pt-3 text-[12px] leading-5">
+                  {hotline && (
+                    <p className="flex items-center justify-between gap-2">
+                      <span className="text-[#6B7280]">Hotline</span>
+                      <a
+                        href={`tel:${hotline.replace(/\s/g, '')}`}
+                        className="text-primary font-semibold hover:underline"
+                      >
+                        {hotline}
+                      </a>
+                    </p>
+                  )}
+                  {supportHours && (
+                    <p className="flex items-center justify-between gap-2">
+                      <span className="text-[#6B7280]">Hỗ trợ</span>
+                      <span className="font-medium text-[#111827]">{supportHours}</span>
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+          </aside>
+
+          <section className="order-1 min-w-0 lg:order-none">
             <TocMobile headings={headings} />
 
-            {/* Thumbnail — real field qua C7 resolveImageUrl */}
-            {news.thumbnail && (
-              <div className="border-border/60 mb-8 overflow-hidden rounded-2xl border">
-                <img
-                  src={resolveImageUrl(news.thumbnail)}
-                  alt={news.title}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full object-cover max-h-[480px]"
-                />
-              </div>
-            )}
-
-            {/* Lead = excerpt (real field — presentation slot cho design lead block) */}
-            {news.excerpt && (
-              <div className="border-primary/60 bg-muted/50 mb-8 rounded-r-xl rounded-l border-l-4 border-y border-r py-5 pr-6 pl-5">
-                <p className="text-foreground text-base leading-relaxed font-medium italic md:text-lg">
-                  {news.excerpt}
-                </p>
-              </div>
-            )}
-
-            {/* Article Body — markdown pipeline PRESERVED (parseMarkdownToHtml +
-                dangerouslySetInnerHTML), prose styling refresh tokens-only */}
             {parsed && (
               <div
                 className={cn(
-                  'news-article prose prose-invert mx-auto max-w-[820px] break-words',
-                  'prose-headings:scroll-mt-[100px]',
-                  'prose-h2:text-2xl prose-h2:font-bold prose-h2:text-foreground prose-h2:font-[inherit]',
-                  'prose-h2:mt-12 prose-h2:mb-4',
-                  'prose-h3:text-lg prose-h3:font-semibold prose-h3:text-foreground',
-                  'prose-h3:mt-8 prose-h3:mb-3',
-                  'prose-p:text-base prose-p:leading-[1.8] prose-p:text-muted-foreground',
-                  'prose-p:mb-5',
-                  'prose-a:font-medium prose-a:no-underline hover:prose-a:underline prose-a:text-accent',
-                  'prose-strong:text-foreground prose-strong:font-semibold',
-                  'prose-li:text-muted-foreground prose-li:my-1.5 prose-li:marker:text-primary',
+                  'news-article prose max-w-none break-words',
+                  'prose-h2:scroll-mt-[100px] prose-h3:scroll-mt-[100px]',
+                  'prose-h2:text-[20px] prose-h2:leading-7 prose-h2:font-bold prose-h2:text-[#111827]',
+                  'prose-h2:mt-8 prose-h2:mb-3 prose-h2:first:mt-0',
+                  'prose-h3:text-[16px] prose-h3:leading-6 prose-h3:font-semibold prose-h3:text-[#111827]',
+                  'prose-h3:mt-6 prose-h3:mb-2',
+                  'prose-p:text-[15px] prose-p:leading-7 prose-p:text-[#4B5563] prose-p:mb-4',
+                  'prose-a:font-medium prose-a:text-primary prose-a:no-underline hover:prose-a:underline',
+                  'prose-strong:font-semibold prose-strong:text-[#111827]',
+                  'prose-li:text-[#4B5563] prose-li:my-1 prose-li:marker:text-primary',
                   'prose-ul:my-4 prose-ol:my-4',
-                  'prose-blockquote:border-l-primary prose-blockquote:bg-muted/50',
-                  'prose-blockquote:rounded-r-xl prose-blockquote:py-4 prose-blockquote:pr-6 prose-blockquote:pl-5 prose-blockquote:my-8',
-                  'prose-blockquote:text-foreground prose-blockquote:font-medium prose-blockquote:not-italic',
-                  'prose-img:rounded-xl prose-img:border prose-img:border-border/60 prose-img:shadow-md',
-                  'prose-code:break-all prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:rounded',
+                  'prose-blockquote:border-l-primary prose-blockquote:bg-[#FAFAFA] prose-blockquote:my-6',
+                  'prose-blockquote:rounded-r-lg prose-blockquote:py-3 prose-blockquote:pr-5 prose-blockquote:pl-4',
+                  'prose-blockquote:text-[#4B5563] prose-blockquote:not-italic',
+                  'prose-img:rounded-lg prose-img:border prose-img:border-[#E5E7EB]',
+                  'prose-code:break-all prose-code:rounded prose-code:bg-[#F3F4F6] prose-code:px-1 prose-code:py-0.5',
                   'prose-pre:overflow-x-auto'
                 )}
                 dangerouslySetInnerHTML={{ __html: parsed.html }}
               />
             )}
-
-            {/* Tag chips "Chủ đề:" / reactions "Hữu ích (184)" / "Lưu bài" OMIT
-                (news-detail.html:417-437) — không có tags/reactions/bookmark field
-                (decision #4, AC6; xem JSDoc đầu file). */}
           </section>
-
-          {/* ─── RIGHT STICKY SIDEBAR (4 cols) ─── */}
-          <aside className="lg:col-span-4">
-            <div className="space-y-6 lg:sticky lg:top-24">
-              <TocDesktop headings={headings} />
-
-              {/* Support card (news-detail.html:472-504) — settings hide-on-absent
-                  (decision #10, survey §5). Row "Chi phí tư vấn: Miễn phí 100%" OMIT
-                  (fixed claim, AC6); card ẩn hẳn khi hotline+supportHours cùng absent. */}
-              {(hotline || supportHours) && (
-                <div className="border-border/60 bg-muted/40 relative overflow-hidden space-y-4 rounded-2xl border p-6">
-                  <div className="flex items-center gap-3">
-                    <div className="bg-card border-primary/40 flex size-10 shrink-0 items-center justify-center rounded-xl border">
-                      <Wrench className="text-primary size-5" aria-hidden="true" focusable="false" />
-                    </div>
-                    <div>
-                      <h4 className="text-foreground text-sm font-bold">Tư vấn bảo dưỡng mô hình</h4>
-                      <p className="text-muted-foreground text-xs">Xưởng Chế tác &amp; Phục hồi 3D RUBY</p>
-                    </div>
-                  </div>
-                  <p className="text-muted-foreground text-xs leading-relaxed">
-                    Mô hình của bạn bị gãy chi tiết mảnh, trầy xước sơn hoặc lỏng khớp nối? Gửi ảnh
-                    tình trạng để kỹ thuật viên xưởng hỗ trợ phục chế.
-                  </p>
-                  <div className="border-border/60 space-y-2 border-t pt-2">
-                    {hotline && (
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">Hotline kỹ thuật:</span>
-                        <a
-                          href={`tel:${hotline.replace(/\s/g, '')}`}
-                          className="text-primary font-bold hover:underline"
-                        >
-                          {hotline}
-                        </a>
-                      </div>
-                    )}
-                    {supportHours && (
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">Thời gian hỗ trợ:</span>
-                        <span className="text-foreground font-medium">{supportHours}</span>
-                      </div>
-                    )}
-                  </div>
-                  {hotline && (
-                    <a
-                      href={`tel:${hotline.replace(/\s/g, '')}`}
-                      className="border-primary/40 text-primary hover:bg-muted flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-bold transition-all active:scale-95"
-                    >
-                      <Phone className="size-4" aria-hidden="true" focusable="false" />
-                      Gọi ngay {hotline}
-                    </a>
-                  )}
-                </div>
-              )}
-
-              {/* Newsletter collector box (news-detail.html:505-520) OMIT — không có
-                  newsletter endpoint (decision #4; xem JSDoc đầu file). */}
-
-              {/* Inline product showcase card (news-detail.html:335-365) OMIT — không
-                  có news→product link field (decision #4; xem JSDoc đầu file). */}
-            </div>
-          </aside>
         </div>
 
-        {/* ═══════ Related Articles (news-detail.html:528-619) ═══════ */}
+        {/* Topic + back link (Figma footer row) */}
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E7EB] pt-5">
+          <p className="text-[12px] leading-5 text-[#6B7280]">
+            Chủ đề: <span className="font-medium text-[#111827]">{categoryLabel}</span>
+          </p>
+          <Link
+            to="/tin-tuc"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#E5E7EB] px-4 text-[13px] font-semibold text-[#111827] transition-colors hover:border-primary hover:text-primary"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Tất cả bài viết
+          </Link>
+        </div>
+
+        {/* Related articles (2-col per Figma) */}
         {related.length > 0 && (
-          <section className="border-border/60 mt-14 border-t py-12">
-            <div className="mb-8 flex items-center justify-between gap-4">
-              <div>
-                <span className="text-primary mb-1 block text-xs font-bold tracking-widest uppercase">
-                  Kiến thức chuyên sâu
-                </span>
-                <h2 className="text-2xl font-extrabold md:text-3xl">Bài viết liên quan</h2>
-              </div>
-              <Link
-                to="/tin-tuc"
-                className="text-primary hover:text-primary/80 hidden items-center gap-1 text-sm font-semibold sm:inline-flex"
-              >
-                Xem tất cả cẩm nang
-                <ArrowRight className="size-4" aria-hidden="true" focusable="false" />
-              </Link>
-            </div>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+          <section className="mt-10">
+            <h2 className="text-[22px] leading-8 font-bold text-[#111827]">
+              Đọc thêm từ vũ trụ mô hình
+            </h2>
+            <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-2">
               {related.map((item) => (
                 <article
                   key={item._id}
-                  className="border-border/60 bg-card group flex flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:border-primary/60"
+                  className="group flex flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white transition-shadow duration-300 hover:shadow-[0_10px_30px_rgba(17,24,39,0.08)]"
                 >
-                  <div className="bg-muted relative aspect-[16/10] overflow-hidden">
+                  <Link
+                    to={`/tin-tuc/${item.slug}`}
+                    className="relative block aspect-[5/3] overflow-hidden bg-[#F6F7F8]"
+                    aria-label={item.title}
+                    tabIndex={-1}
+                  >
                     {item.thumbnail ? (
                       <img
                         src={resolveImageUrl(item.thumbnail)}
                         alt={item.title}
                         loading="lazy"
                         decoding="async"
-                        className="group-hover:scale-105 size-full object-cover transition-transform duration-500"
+                        className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                       />
                     ) : (
-                      <div className="flex size-full items-center justify-center">
-                        <Newspaper className="text-muted-foreground size-8" aria-hidden="true" focusable="false" />
-                      </div>
+                      <span className="flex size-full items-center justify-center text-gray-300">
+                        <Newspaper className="size-8" aria-hidden="true" focusable="false" />
+                      </span>
                     )}
-                    <span className="border-border/60 bg-background/85 text-primary absolute top-3 left-3 rounded-md border px-2.5 py-0.5 text-[11px] font-bold uppercase backdrop-blur">
-                      {CATEGORY_LABELS[item.category] ?? item.category}
-                    </span>
-                  </div>
-                  <div className="flex flex-grow flex-col justify-between p-5">
-                    <div>
-                      <div className="text-muted-foreground mb-2 flex items-center gap-3 text-xs">
-                        <span>{formatDate(item.publishedAt || item.createdAt)}</span>
-                        <span>•</span>
-                        <span>{estimateReadMinutes(item.content)} phút đọc</span>
-                      </div>
-                      <h3 className="text-foreground group-hover:text-primary text-base leading-snug font-bold transition-colors line-clamp-2">
-                        <Link to={`/tin-tuc/${item.slug}`}>{item.title}</Link>
-                      </h3>
-                      {item.excerpt && (
-                        <p className="text-muted-foreground mt-2 line-clamp-2 text-xs leading-relaxed">
-                          {item.excerpt}
-                        </p>
-                      )}
+                  </Link>
+                  <div className="flex flex-1 flex-col p-5">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="line-clamp-1 text-[10px] font-semibold tracking-[0.12em] text-[#6B7280] uppercase">
+                        {CATEGORY_LABELS[item.category] ?? item.category}
+                      </span>
+                      <span className="shrink-0 text-[11px] leading-4 text-[#9CA3AF]">
+                        {estimateReadMinutes(item.content)} phút đọc
+                      </span>
                     </div>
-                    <Link
-                      to={`/tin-tuc/${item.slug}`}
-                      className="text-primary inline-flex items-center gap-1.5 pt-4 text-xs font-bold hover:underline"
-                    >
-                      Đọc tiếp
-                      <ArrowRight className="size-3.5" aria-hidden="true" focusable="false" />
-                    </Link>
+                    <h3 className="mt-2 line-clamp-2 text-[17px] leading-6 font-bold text-[#111827]">
+                      <Link
+                        to={`/tin-tuc/${item.slug}`}
+                        className="transition-colors hover:text-primary"
+                      >
+                        {item.title}
+                      </Link>
+                    </h3>
+                    {item.excerpt && (
+                      <p className="mt-2 line-clamp-2 text-[13px] leading-5 text-[#6B7280]">
+                        {item.excerpt}
+                      </p>
+                    )}
+                    <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+                      <span className="text-[11px] leading-4 text-[#9CA3AF]">
+                        {formatDate(item.publishedAt || item.createdAt)}
+                      </span>
+                      <Link
+                        to={`/tin-tuc/${item.slug}`}
+                        className="inline-flex h-9 items-center rounded-lg border border-[#E5E7EB] px-4 text-[12px] font-semibold text-[#111827] transition-colors hover:border-primary hover:text-primary"
+                      >
+                        Đọc tiếp
+                      </Link>
+                    </div>
                   </div>
                 </article>
               ))}
             </div>
           </section>
         )}
-
-        {/* ═══════ CTA band (news-detail.html:623-663) — copy verbatim; hotline +
-            hours trust items = settings hide-on-absent (contract §5, cùng CtaBand
-            precedent components/home/cta-band.tsx). "Gửi file in theo yêu cầu" →
-            /lien-he (chưa có luồng upload — deviation đã adjudicated ở Plan 3). */}
-        <section className="pb-20">
-          <div className="border-primary/20 bg-card relative overflow-hidden rounded-3xl border p-8 md:p-12">
-            <div className="bg-primary/10 pointer-events-none absolute -right-20 -bottom-20 h-96 w-96 rounded-full blur-3xl" />
-            <div className="relative z-10 max-w-3xl space-y-4">
-              <div className="border-border/60 bg-muted text-primary inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold">
-                <Wrench className="size-4" aria-hidden="true" focusable="false" />
-                Dịch vụ chế tác theo yêu cầu
-              </div>
-              <h2 className="text-2xl leading-tight font-extrabold md:text-4xl">
-                Tạo mô hình in 3D của riêng bạn — Liên hệ 3D RUBY
-              </h2>
-              <p className="text-muted-foreground text-sm leading-relaxed md:text-base">
-                Bạn có file 3D độc quyền hoặc cần phục chế mô hình? Đội ngũ kỹ thuật viên xưởng STORE
-                3D nhận in theo yêu cầu với vật liệu cao cấp Resin 8K Ultra &amp; FDM Carbon.
-              </p>
-              <div className="flex flex-wrap items-center gap-4 pt-4">
-                <Button
-                  size="lg"
-                  className="rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:bg-primary/90 hover:shadow-xl hover:shadow-primary/30 min-h-11"
-                  asChild
-                >
-                  <Link to="/lien-he">
-                    <Upload className="size-4" aria-hidden="true" focusable="false" />
-                    Gửi file in theo yêu cầu
-                  </Link>
-                </Button>
-                {hotline && (
-                  <Button
-                    size="lg"
-                    variant="outline"
-                    className="border-foreground/15 bg-background/60 rounded-xl px-6 text-sm font-bold hover:border-primary/50 hover:text-primary min-h-11"
-                    asChild
-                  >
-                    <a href={`tel:${hotline.replace(/\s/g, '')}`}>
-                      <Phone className="size-4 text-primary" aria-hidden="true" focusable="false" />
-                      Tư vấn qua Hotline: {hotline}
-                    </a>
-                  </Button>
-                )}
-              </div>
-              <div className="text-muted-foreground flex flex-wrap items-center gap-6 pt-4 text-xs">
-                <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="text-primary size-4" aria-hidden="true" focusable="false" />
-                  Bảo mật file thiết kế
-                </span>
-                {supportHours && (
-                  <span className="flex items-center gap-1.5">
-                    <Clock className="text-primary size-4" aria-hidden="true" focusable="false" />
-                    Hỗ trợ khách hàng: {supportHours}
-                  </span>
-                )}
-                {hotline && (
-                  <span className="flex items-center gap-1.5">
-                    <Phone className="text-primary size-4" aria-hidden="true" focusable="false" />
-                    Hotline: {hotline}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
       </div>
     </div>
   )

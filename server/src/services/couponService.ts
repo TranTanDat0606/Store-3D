@@ -3,6 +3,7 @@ import { AppError, duplicateResource, resourceNotFound } from '../utils/AppError
 import {
   computeDiscount,
   computePreviewSubtotal,
+  gameCouponMathInput,
   type PreviewBasis,
   type PreviewItem,
 } from './discountMath';
@@ -122,11 +123,20 @@ export class CouponService {
       });
       if (userCoupon) {
         const { discountVnd: discount, capped } = computeDiscount(
-          { type: userCoupon.type, value: userCoupon.discount, minOrder: 0, source: 'game' },
+          gameCouponMathInput(userCoupon),
           subtotalVnd,
         );
         return {
-          coupon: { _id: userCoupon._id, code: userCoupon.code, discount: userCoupon.discount, type: userCoupon.type, expiredDate: userCoupon.expiresAt, quantity: 1, usedCount: 0, minOrder: 0 },
+          coupon: {
+            _id: userCoupon._id,
+            code: userCoupon.code,
+            discount: userCoupon.discount,
+            type: userCoupon.type,
+            expiredDate: userCoupon.expiresAt,
+            quantity: 1,
+            usedCount: 0,
+            minOrder: userCoupon.minOrder ?? 0,
+          },
           discount,
           capped,
         };
@@ -229,8 +239,12 @@ export class CouponService {
       });
 
       for (const uc of userCoupons) {
-        // Game reward coupons are always MAX_DISCOUNT_VND-capped via computeDiscount.
-        const estimated = computeDiscount({ type: uc.type, value: uc.discount, minOrder: 0, source: 'game' }, subtotal).discountVnd;
+        // Same shared input the order path uses; only percent is capped.
+        const minOrder = uc.minOrder ?? 0;
+        const isApplicable = subtotal >= minOrder;
+        const estimated = isApplicable
+          ? computeDiscount(gameCouponMathInput(uc), subtotal).discountVnd
+          : 0;
         results.push({
           _id: String(uc._id),
           code: uc.code,
@@ -239,11 +253,14 @@ export class CouponService {
           expiredDate: uc.expiresAt,
           quantity: 1,
           usedCount: 0,
-          minOrder: 0,
+          minOrder,
           source: 'game',
           estimatedDiscountAmount: estimated,
-          isApplicable: true,
+          isApplicable,
           ...(basis ? { basis } : {}),
+          reason: !isApplicable
+            ? `Đơn tối thiểu ${minOrder.toLocaleString('vi-VN')}đ`
+            : undefined,
         });
       }
     }

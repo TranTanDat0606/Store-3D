@@ -2,20 +2,18 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
-  BadgeCheck,
   Clock,
+  Coins,
   Copy,
   Gift,
   History,
   Info,
   Percent,
-  Ticket,
 } from 'lucide-react'
 import { rewardApi } from '@/services/rewardApi'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cn, formatDate } from '@/lib'
+import { cn, formatCurrency, formatDate } from '@/lib'
 import { toast } from 'sonner'
 import type { UserCoupon } from '@/types'
 
@@ -72,6 +70,11 @@ const TAB_EMPTY: Record<TabKey, { title: string; description: string }> = {
   expired: { title: 'Chưa có mã hết hạn', description: 'Các mã đã hết hạn sẽ hiển thị tại đây.' },
 }
 
+/** Server voucher value: percent tiers show `N%`, fixed tiers show the VND amount. */
+function voucherValue(coupon: UserCoupon): string {
+  return coupon.type === 'fixed' ? formatCurrency(coupon.discount) : `${coupon.discount}%`
+}
+
 /** Active ticket card (screen "ticket stub" design). */
 function VoucherTicket({
   coupon,
@@ -80,15 +83,17 @@ function VoucherTicket({
   coupon: UserCoupon
   onCopy: (code: string) => void
 }) {
+  const isFixed = coupon.type === 'fixed'
+  const value = voucherValue(coupon)
   return (
-    <article className="border-border bg-card hover:border-primary/50 flex flex-col overflow-hidden rounded-xl border shadow-sm transition-all md:flex-row">
-      {/* Left stub — percentage value */}
-      <div className="border-border bg-muted/60 flex flex-col items-center justify-center gap-1 border-b border-dashed p-5 text-center md:w-48 md:border-r md:border-b-0">
-        <span className="bg-primary/10 border-primary/30 text-primary flex size-10 items-center justify-center rounded-full border">
-          <Percent className="size-5" />
+    <article className="flex flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white transition-colors hover:border-[#D1D5DB] md:flex-row">
+      {/* Left stub — voucher value */}
+      <div className="flex flex-col items-center justify-center gap-1 border-b border-dashed border-[#E5E7EB] bg-[#FAFAFA] p-5 text-center md:w-48 md:border-r md:border-b-0">
+        <span className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-full">
+          {isFixed ? <Coins className="size-5" /> : <Percent className="size-5" />}
         </span>
         <span className="text-primary font-mono text-2xl font-extrabold tracking-tight">
-          GIẢM {coupon.discount}%
+          GIẢM {value}
         </span>
         {/* Omitted (no server field — logged): scope sub-line ("Toàn bộ danh mục"). */}
       </div>
@@ -109,14 +114,26 @@ function VoucherTicket({
                 {coupon.source === 'game' ? 'Quà tặng Mini-game' : 'Ưu đãi'}
               </span>
               <p className="text-foreground mt-1.5 text-base font-bold">
-                Giảm {coupon.discount}% cho đơn hàng
+                Giảm {value} cho đơn hàng
               </p>
+              {coupon.label ? (
+                <p className="text-muted-foreground mt-0.5 text-xs">Hạng: {coupon.label}</p>
+              ) : null}
             </div>
             <span className="border-primary/30 bg-muted text-primary rounded border px-2.5 py-1 font-mono text-xs font-bold">
               {coupon.code}
             </span>
           </div>
-          {/* Omitted (no server fields — logged): min-spend / scope description. */}
+          {coupon.minOrder ? (
+            <p className="text-muted-foreground mt-2 text-xs">
+              Đơn tối thiểu {formatCurrency(coupon.minOrder)}
+              {coupon.maxDiscount ? ` • Giảm tối đa ${formatCurrency(coupon.maxDiscount)}` : ''}
+            </p>
+          ) : coupon.maxDiscount ? (
+            <p className="text-muted-foreground mt-2 text-xs">
+              Giảm tối đa {formatCurrency(coupon.maxDiscount)}
+            </p>
+          ) : null}
         </div>
 
         <div className="border-border/60 flex flex-col gap-3 border-t pt-3 text-xs sm:flex-row sm:items-center sm:justify-between">
@@ -175,7 +192,9 @@ function MutedCouponCard({ coupon, kind }: { coupon: UserCoupon; kind: 'used' | 
             {isUsed ? 'Đã sử dụng' : 'Hết hạn'}
           </span>
         </div>
-        <p className="text-foreground mt-2 text-sm font-bold">Giảm {coupon.discount}% cho đơn hàng</p>
+        <p className="text-foreground mt-2 text-sm font-bold">
+          Giảm {voucherValue(coupon)} cho đơn hàng
+        </p>
         <p className="text-muted-foreground mt-1 line-through text-xs">
           {isUsed && coupon.usedAt
             ? `Đã sử dụng ngày ${formatDate(coupon.usedAt)}`
@@ -236,7 +255,6 @@ export default function CouponsPage() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <h2 className="text-xl font-bold">Mã giảm giá của tôi</h2>
         {Array.from({ length: 3 }).map((_, i) => (
           <Skeleton key={i} className="h-32 w-full" />
         ))}
@@ -248,35 +266,12 @@ export default function CouponsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* ================= SECTION HEADER CARD ================= */}
-      <div className="border-border bg-card relative overflow-hidden rounded-xl border p-5 shadow-sm md:p-6">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-          <div>
-            <div className="mb-1 flex items-center gap-2">
-              <span className="bg-primary/10 border-primary/30 text-primary flex size-8 items-center justify-center rounded-lg border">
-                <Ticket className="size-4" />
-              </span>
-              <h1 className="text-foreground text-xl font-bold md:text-2xl">Mã giảm giá của tôi</h1>
-            </div>
-            <p className="text-muted-foreground text-xs md:text-sm">
-              Quản lý và áp dụng mã ưu đãi cho các đơn hàng mô hình in 3D công nghệ cao (Resin 8K Ultra
-              &amp; FDM Pro).
-            </p>
-          </div>
-          <div className="border-border bg-muted flex items-center gap-2 self-start rounded-lg border px-3 py-1.5 md:self-auto">
-            <BadgeCheck className="text-primary size-3.5" />
-            <span className="text-foreground text-xs font-medium">
-              Thanh toán an toàn qua COD &amp; VietQR
-            </span>
-          </div>
-        </div>
-        {/* Omitted (no wallet-claim endpoint — logged): "Thêm mã giảm giá mới vào ví"
-            input + "Áp dụng" button (the screen's handler is a mock alert). */}
-      </div>
+      {/* Page title/subtitle live in the shared account shell. Omitted (no wallet-claim
+          endpoint — logged): "Thêm mã giảm giá mới vào ví" input + "Áp dụng" button. */}
 
       {coupons.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-12">
+        <div className="rounded-xl border border-[#E5E7EB] bg-white">
+          <div className="flex flex-col items-center justify-center py-12">
             <div className="bg-primary/10 mb-4 flex size-16 items-center justify-center rounded-2xl">
               <Gift className="text-primary size-8" />
             </div>
@@ -284,8 +279,8 @@ export default function CouponsPage() {
             <p className="text-muted-foreground mt-1 text-sm">
               Hoàn thành đơn hàng và chơi mini game để nhận mã giảm giá!
             </p>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       ) : (
         <>
           {/* ================= FILTER TABS ================= */}
@@ -321,9 +316,9 @@ export default function CouponsPage() {
 
           {/* ================= TAB PANE ================= */}
           {activeList.length === 0 ? (
-            <div className="border-border bg-card rounded-xl border border-dashed px-6 py-10 text-center">
-              <p className="text-foreground text-sm font-semibold">{TAB_EMPTY[tab].title}</p>
-              <p className="text-muted-foreground mt-1 text-sm">{TAB_EMPTY[tab].description}</p>
+            <div className="rounded-xl border border-dashed border-[#E5E7EB] bg-white px-6 py-10 text-center">
+              <p className="text-[14px] font-semibold text-[#111827]">{TAB_EMPTY[tab].title}</p>
+              <p className="mt-1 text-[13px] text-[#6B7280]">{TAB_EMPTY[tab].description}</p>
             </div>
           ) : tab === 'active' ? (
             <div className="space-y-4">
@@ -355,9 +350,9 @@ export default function CouponsPage() {
           )}
 
           {/* ================= POLICY BOX (screen copy verbatim) ================= */}
-          <div className="border-primary/30 bg-card relative overflow-hidden rounded-xl border p-5">
+          <div className="relative overflow-hidden rounded-xl border border-[#E5E7EB] bg-white p-5">
             <div className="flex items-start gap-3">
-              <span className="bg-primary/10 border-primary/30 text-primary mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border">
+              <span className="bg-[#F3F4F6] text-[#4B5563] mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg">
                 <Info className="size-4" />
               </span>
               <div className="space-y-1.5 text-xs leading-relaxed text-muted-foreground">

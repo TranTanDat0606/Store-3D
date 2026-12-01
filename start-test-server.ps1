@@ -1,3 +1,4 @@
 $env:RATE_LIMIT_MAX = "5000"
-cd C:\Users\Dat\Documents\FPOLY\React\store3D\server
+$env:AUTH_RATE_LIMIT_MAX = "100"
+Set-Location (Join-Path $PSScriptRoot "server")
 npx tsx src/server.ts

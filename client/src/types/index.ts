@@ -218,12 +218,48 @@ export interface News {
 
 export type ContactStatus = 'new' | 'in_progress' | 'resolved' | 'rejected'
 
+export type ContactCategory =
+  | 'order_support'
+  | 'product'
+  | 'payment'
+  | 'account'
+  | 'voucher'
+  | 'mini_game'
+  | 'feedback'
+  | 'complaint'
+  | 'other'
+
+export type AttachmentCategory = 'image' | 'document' | '3d_model' | 'archive'
+export type AttachmentEntity = 'contact_request' | 'custom_request'
+export type AttachmentStatus = 'pending' | 'linked' | 'deleted'
+
+export interface Attachment {
+  _id: string
+  originalName: string
+  storageFilename?: string
+  storageType?: 'local_private' | 'cloudinary_authenticated'
+  mimeType?: string
+  extension: string
+  category: AttachmentCategory
+  size: number
+  formattedSize?: string
+  uploadedBy?: string
+  entityType?: AttachmentEntity
+  entityId?: string
+  status?: AttachmentStatus
+  guestAccessToken?: string
+  createdAt: string
+  updatedAt?: string
+}
+
 export interface ContactRequest {
   _id: string
   userId?: string
   fullname: string
   email: string
-  phone: string
+  phone?: string
+  category: ContactCategory
+  orderCode?: string
   subject: string
   message: string
   status: ContactStatus
@@ -233,6 +269,8 @@ export interface ContactRequest {
   sentAt?: string
   emailStatus?: 'not_sent' | 'sent' | 'failed' | 'not_configured'
   emailError?: string
+  attachments?: Attachment[]
+  guestAccessToken?: string
   createdAt: string
   updatedAt: string
 }
@@ -307,9 +345,15 @@ export interface UserCoupon {
   _id: string
   user: string
   code: string
+  /** Percent (1-100) or fixed VND amount, per `type`. */
   discount: number
-  type: 'percent'
-  orderId: string
+  type: 'percent' | 'fixed'
+  minOrder?: number
+  maxDiscount?: number | null
+  orderId?: string | null
+  game?: string | null
+  rewardTier?: string | null
+  label?: string
   source: 'game'
   expiresAt: string
   usedAt?: string

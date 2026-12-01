@@ -3,43 +3,86 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* 3D RUBY — Mecha Premium Dark Industrial theme. Single source: BRAND REFERENCE (Ruby Red, Obsidian Black, Metallic Silver). */
+/* 3D RUBY — Figma redesign theme (light retail).
+ * Palette sampled from the Figma references in docs/figma-redesign/refs/:
+ * background #FFFFFF, ink #111827, primary #DC2626, surface #F3F4F6,
+ * border #E5E7EB, footer #111827.
+ * The `.dark` block preserves the existing theme toggle; the Figma source only
+ * defines the light design, so dark is a token-only brand-consistent fallback.
+ */
 :root {
-  --radius: 0.625rem; /* 10px */
-  --background: #0b0d12;
-  --foreground: #e5e7eb;
-  --card: #12151e;
-  --card-foreground: #f3f4f6;
-  --popover: #151924;
-  --popover-foreground: #f3f4f6;
-  --primary: #c8102e;
+  --radius: 0.5rem; /* 8px */
+  --background: #ffffff;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --primary: #dc2626;
   --primary-foreground: #ffffff;
-  --secondary: #171c26;
-  --secondary-foreground: #e5e7eb;
-  --muted: #171c26;
+  --secondary: #f3f4f6;
+  --secondary-foreground: #111827;
+  --muted: #f3f4f6;
+  --muted-foreground: #6b7280;
+  --accent: #ef4444;
+  --accent-foreground: #ffffff;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --success: #16a34a;
+  --warning: #f59e0b;
+  --border: #e5e7eb;
+  --input: #ffffff;
+  --ring: #dc2626;
+  --chart-1: #dc2626;
+  --chart-2: #f87171;
+  --chart-3: #111827;
+  --chart-4: #9ca3af;
+  --chart-5: #3b82f6;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #111827;
+  --sidebar-primary: #dc2626;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #fef2f2;
+  --sidebar-accent-foreground: #dc2626;
+  --sidebar-border: #e5e7eb;
+  --sidebar-ring: #dc2626;
+}
+
+.dark {
+  --background: #0b0d12;
+  --foreground: #f9fafb;
+  --card: #111827;
+  --card-foreground: #f9fafb;
+  --popover: #111827;
+  --popover-foreground: #f9fafb;
+  --primary: #ef4444;
+  --primary-foreground: #ffffff;
+  --secondary: #1f2937;
+  --secondary-foreground: #f9fafb;
+  --muted: #1f2937;
   --muted-foreground: #9ca3af;
-  --accent: #e53950;
+  --accent: #ef4444;
   --accent-foreground: #ffffff;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --success: #10b981;
   --warning: #f59e0b;
-  --border: #1e2535;
-  --input: #171c26;
-  --ring: #c8102e;
-  --chart-1: #c8102e;
-  --chart-2: #e53950;
-  --chart-3: #9ca3af;
-  --chart-4: #f87171;
+  --border: #1f2937;
+  --input: #1f2937;
+  --ring: #ef4444;
+  --chart-1: #ef4444;
+  --chart-2: #f87171;
+  --chart-3: #f9fafb;
+  --chart-4: #9ca3af;
   --chart-5: #60a5fa;
-  --sidebar: #0e121a;
-  --sidebar-foreground: #e5e7eb;
-  --sidebar-primary: #c8102e;
+  --sidebar: #0b0d12;
+  --sidebar-foreground: #f9fafb;
+  --sidebar-primary: #ef4444;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #171c26;
+  --sidebar-accent: #1f2937;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #1e2535;
-  --sidebar-ring: #c8102e;
+  --sidebar-border: #1f2937;
+  --sidebar-ring: #ef4444;
 }
 
 @theme inline {

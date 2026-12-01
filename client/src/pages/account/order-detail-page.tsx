@@ -1,6 +1,17 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Ban, Gamepad2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Ban,
+  CheckCircle2,
+  Gamepad2,
+  Headset,
+  Home,
+  Info,
+  ShoppingBag,
+  Truck,
+} from 'lucide-react'
 import { orderApi } from '@/services'
 import { EmptyState } from '@/components/common/empty-state'
 import { Button } from '@/components/ui/button'
@@ -14,29 +25,30 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ReviewProductAction } from '@/components/review/review-action'
 import { useReviewEligibility } from '@/hooks/useReviewEligibility'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { formatCurrency, formatDateTime, resolveImageUrl } from '@/lib'
+import { cn, formatCurrency, formatDateTime, resolveImageUrl } from '@/lib'
 import { getErrorMessage } from '@/services/apiClient'
 import { orderCodeOf, PaymentChip, StatusChip, STATUS_LABELS } from './account-chips'
 import { toast } from 'sonner'
 import type { Order } from '@/types'
 
 /**
- * Plan 4 T7 — decision #7: there is NO customer order-detail design screen. What
- * exists today is a dedicated `/tai-khoan/don-hang/:id` route (the list rows link
- * to it — there is no inline/expand in current code); it is PRESERVED as-is and
- * restyled to match the `account-orders.html` card language (rounded-2xl cards,
- * mono gold order code, chip pills). All logic below is unchanged: fetch,
- * eligibility hook, mini-game mount, cancel API call + payload.
+ * Customer order detail → Figma `order-detail.png` (36:14408): "Hành trình đơn
+ * hàng" card with status pill, "Sản phẩm trong đơn hàng", "Địa chỉ nhận hàng" +
+ * support card, "Thông tin thanh toán".
  *
- * Cancel confirmation = `overlays-spec.html` TILE 02 (Hộp Thoại Hủy Đơn Hàng),
- * VN copy verbatim; a11y per spec: shadcn AlertDialog → role="alertdialog",
- * focus trap, Escape, focus return. Payload byte-preserved: `cancelByUser(id, reason)`
- * → POST body { reason }.
+ * PRESERVED (logic untouched): fetch `orderApi.getById`, review-eligibility hook,
+ * mini-game mount for completed orders, cancel API call + payload
+ * (`cancelByUser(id, reason)` → POST { reason }), AlertDialog a11y.
+ *
+ * The shared account shell owns the page breadcrumb + <h1>, so this page starts
+ * at the order-code card (h2). Timeline notes are derived from real fields only
+ * (`createdAt` / `updatedAt`); steps without a timestamp read "Chưa cập nhật".
+ * Omitted (no data source — logged): tax line, per-step carrier timestamps,
+ * "Thanh toán minh hoạ" sample card.
  */
 
 const MiniGameModal = lazy(() =>
@@ -51,6 +63,23 @@ const CANCEL_REASONS = [
   'Thời gian chế tác chưa phù hợp lịch cá nhân',
   'Lý do khác...',
 ] as const
+
+const JOURNEY = [
+  { key: 'pending', title: 'Đã đặt hàng', icon: ShoppingBag },
+  { key: 'confirmed', title: 'Đã xác nhận', icon: CheckCircle2 },
+  { key: 'shipping', title: 'Đang giao hàng', icon: Truck },
+  { key: 'completed', title: 'Đã giao hàng', icon: Home },
+] as const
+
+const STATUS_STEP: Record<Exclude<Order['status'], 'cancelled'>, number> = {
+  pending: 0,
+  confirmed: 1,
+  shipping: 2,
+  completed: 3,
+}
+
+const cardCls = 'rounded-xl border border-[#E5E7EB] bg-white'
+const cardTitleCls = 'text-[15px] leading-6 font-bold text-[#111827]'
 
 export default function OrderDetailPage() {
   useDocumentTitle('Chi tiết đơn hàng')
@@ -111,9 +140,9 @@ export default function OrderDetailPage() {
   if (loading) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-40 w-full rounded-2xl" />
-        <Skeleton className="h-64 w-full rounded-2xl" />
+        <Skeleton className="h-32 w-full rounded-xl" />
+        <Skeleton className="h-40 w-full rounded-xl" />
+        <Skeleton className="h-64 w-full rounded-xl" />
       </div>
     )
   }
@@ -132,148 +161,293 @@ export default function OrderDetailPage() {
     )
   }
 
-  const cardCls = 'border-border bg-card rounded-2xl border shadow-lg'
+  const totalQty = order.items.reduce((s, i) => s + i.quantity, 0)
+  const isCancelled = order.status === 'cancelled'
+  const currentStep = order.status === 'cancelled' ? -1 : STATUS_STEP[order.status]
+
+  /** Real timestamps only: first step = createdAt, current step = updatedAt. */
+  const stepNote = (i: number) => {
+    if (i === 0) return formatDateTime(order.createdAt)
+    if (i === currentStep) return formatDateTime(order.updatedAt)
+    if (i < currentStep) return 'Đã hoàn tất'
+    return 'Chưa cập nhật'
+  }
 
   return (
-    <div className="space-y-6">
-      <Button variant="ghost" size="sm" asChild className="min-h-10">
-        <Link to="/tai-khoan/don-hang">
-          <ArrowLeft className="size-4" />
-          Quay lại
-        </Link>
-      </Button>
-
-      <div className="border-border bg-card flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 shadow-lg sm:p-5">
-        <div>
-          <h1 className="text-foreground flex flex-wrap items-center gap-2 text-xl font-bold">
-            <span className="text-primary font-mono tracking-wide">{orderCodeOf(order)}</span>
-          </h1>
-          <p className="text-muted-foreground text-sm">Đặt lúc {formatDateTime(order.createdAt)}</p>
+    <div className="flex flex-col gap-6">
+      {/* ================= ORDER HEADER ================= */}
+      <div className={`${cardCls} flex flex-wrap items-start justify-between gap-4 p-5`}>
+        <div className="min-w-0">
+          <h2 className="font-mono text-[18px] leading-7 font-bold tracking-wide text-[#111827]">
+            {orderCodeOf(order)}
+          </h2>
+          <p className="mt-1 text-[13px] leading-5 text-[#6B7280]">
+            Đặt lúc {formatDateTime(order.createdAt)}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <StatusChip status={order.status} />
-          <PaymentChip status={order.payment.status} />
           {order.status === 'completed' && (
             <Suspense fallback={null}>
-              <Button variant="outline" size="sm" className="min-h-9" onClick={() => setGameOpen(true)}>
+              <button
+                type="button"
+                onClick={() => setGameOpen(true)}
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#E5E7EB] px-4 text-[13px] font-semibold text-[#111827] transition-colors hover:border-primary hover:text-primary"
+              >
                 <Gamepad2 className="size-4" />
                 Nhận quà
-              </Button>
+              </button>
               <MiniGameModal open={gameOpen} onOpenChange={setGameOpen} orderId={order._id} />
             </Suspense>
           )}
           {order.status === 'pending' && (
-            <Button variant="destructive" size="sm" className="min-h-9" onClick={() => setCancelDialogOpen(true)}>
+            <button
+              type="button"
+              onClick={() => setCancelDialogOpen(true)}
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#FECACA] px-4 text-[13px] font-semibold text-[#DC2626] transition-colors hover:bg-[#FEF2F2]"
+            >
               <Ban className="size-4" />
               Hủy đơn hàng
-            </Button>
+            </button>
           )}
+          <Link
+            to="/tai-khoan/don-hang"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#E5E7EB] px-4 text-[13px] font-semibold text-[#111827] transition-colors hover:border-primary hover:text-primary"
+          >
+            <ArrowLeft className="size-4" />
+            Quay lại danh sách
+          </Link>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* min-w-0 (T11b): grid children default to min-width:auto — a long
-            unbreakable string in a card (e.g. API-allowed 100-char email) would
-            otherwise inflate the track and overflow the 375/390 viewport. */}
-        <div className="min-w-0 space-y-6 lg:col-span-2">
-          <Card className={cardCls}>
-            <CardHeader>
-              <CardTitle className="text-base">Sản phẩm</CardTitle>
-            </CardHeader>
-            <CardContent className="divide-y">
-              {order.items.map((item) => {
-                const prod = typeof item.product === 'object' ? item.product : null
-                const productId: string = typeof item.product === 'object' ? item.product._id : item.product
-                const eligibility = eligibilityMap[productId]
+      {/* ================= ORDER JOURNEY ================= */}
+      <section className={cardCls}>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <h2 className={cardTitleCls}>Hành trình đơn hàng</h2>
+          <StatusChip status={order.status} />
+        </div>
+
+        {isCancelled ? (
+          <div className="mx-5 mb-5 rounded-lg border border-[#FEE2E2] bg-[#FEF2F2] px-4 py-3 text-[13px] leading-6 text-[#B91C1C]">
+            Đơn hàng này đã được hủy và không còn trong quy trình chế tác.
+          </div>
+        ) : (
+          <>
+            <ol className="grid grid-cols-1 gap-5 px-5 pt-1 pb-5 sm:grid-cols-4 sm:gap-0">
+              {JOURNEY.map((step, i) => {
+                const reached = i <= currentStep
+                const isCurrent = i === currentStep
+                const Icon = step.icon
                 return (
-                  <div key={item._id} className="flex items-center gap-4 py-3">
-                    <div className="bg-muted flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border">
-                      <img src={resolveImageUrl(item.image)} alt={item.name} loading="lazy" decoding="async" className="size-full object-cover" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        to={`/san-pham/${prod?.slug ?? ''}`}
-                        className="hover:text-primary line-clamp-1 text-sm font-medium"
+                  <li key={step.key} className="flex gap-3 sm:flex-col sm:gap-0">
+                    <div className="flex items-center sm:mb-3 sm:w-full">
+                      <span
+                        className={cn(
+                          'z-10 flex size-8 shrink-0 items-center justify-center rounded-full',
+                          reached ? 'bg-primary text-white' : 'bg-[#F3F4F6] text-[#9CA3AF]'
+                        )}
                       >
-                        {item.name}
-                      </Link>
-                      <p className="text-muted-foreground text-sm">x{item.quantity}</p>
-                    </div>
-                    <div className="flex flex-col items-end gap-2">
-                      <span className="text-primary font-mono text-sm font-medium">
-                        {formatCurrency(item.price * item.quantity)}
+                        <Icon className="size-4" aria-hidden />
                       </span>
-                      <ReviewProductAction slug={prod?.slug} eligibility={eligibility} />
+                      {i < JOURNEY.length - 1 && (
+                        <span
+                          className={cn(
+                            'ml-2 hidden h-px flex-1 sm:block',
+                            i < currentStep ? 'bg-primary/40' : 'bg-[#E5E7EB]'
+                          )}
+                        />
+                      )}
                     </div>
-                  </div>
+                    <div className="min-w-0">
+                      <p
+                        className={cn(
+                          'text-[13px] leading-5 font-semibold',
+                          isCurrent
+                            ? 'text-primary'
+                            : reached
+                              ? 'text-[#111827]'
+                              : 'text-[#6B7280]'
+                        )}
+                      >
+                        {step.title}
+                      </p>
+                      <p className="mt-0.5 text-[11px] leading-4 text-[#9CA3AF]">{stepNote(i)}</p>
+                    </div>
+                  </li>
                 )
               })}
-            </CardContent>
-          </Card>
+            </ol>
+            <div className="mx-5 mb-5 flex items-start gap-2 rounded-lg bg-[#FAFAFA] px-3.5 py-3">
+              <Info className="mt-0.5 size-3.5 shrink-0 text-[#9CA3AF]" aria-hidden />
+              <p className="text-[12px] leading-5 text-[#6B7280]">
+                Đơn hàng đã được tiếp nhận. Email sẽ được gửi khi trạng thái thay đổi.
+              </p>
+            </div>
+          </>
+        )}
+      </section>
 
-          <Card className={cardCls}>
-            <CardHeader>
-              <CardTitle className="text-base">Thông tin giao hàng</CardTitle>
-            </CardHeader>
-            {/* break-words (T11b): soft-wrap unbreakable user strings (email,
-                address, note) so the card never widens the grid track. */}
-            <CardContent className="space-y-1.5 text-sm break-words">
-              <p>
-                <span className="text-muted-foreground">Người nhận:</span>{' '}
-                <span className="font-medium">{order.customer.name}</span>
+      {/* ================= ITEMS ================= */}
+      <section className={`${cardCls} overflow-hidden`}>
+        <div className="border-b border-[#E5E7EB] px-5 py-4">
+          <h2 className={cardTitleCls}>Sản phẩm trong đơn hàng</h2>
+        </div>
+        <div className="divide-y divide-[#F3F4F6] px-5">
+          {order.items.map((item) => {
+            const prod = typeof item.product === 'object' ? item.product : null
+            const productId: string =
+              typeof item.product === 'object' ? item.product._id : item.product
+            const eligibility = eligibilityMap[productId]
+            const category = prod && typeof prod.category === 'object' ? prod.category : null
+            return (
+              <div
+                key={item._id}
+                className="flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex min-w-0 items-center gap-4">
+                  <Link
+                    to={`/san-pham/${prod?.slug ?? ''}`}
+                    className="size-24 shrink-0 overflow-hidden rounded-lg border border-[#E5E7EB] bg-[#F9FAFB]"
+                  >
+                    <img
+                      src={resolveImageUrl(item.image)}
+                      alt={item.name}
+                      loading="lazy"
+                      decoding="async"
+                      className="size-full object-cover"
+                    />
+                  </Link>
+                  <div className="min-w-0">
+                    {category && (
+                      <p className="text-[11px] leading-4 font-semibold tracking-[0.08em] text-[#6B7280] uppercase">
+                        {category.name}
+                      </p>
+                    )}
+                    <Link
+                      to={`/san-pham/${prod?.slug ?? ''}`}
+                      className="mt-0.5 line-clamp-2 text-[15px] leading-6 font-semibold text-[#111827] transition-colors hover:text-primary"
+                    >
+                      {item.name}
+                    </Link>
+                    <p className="mt-1 text-[12px] leading-5 text-[#6B7280]">
+                      {prod?.material ? `${prod.material} · ` : ''}Số lượng: {item.quantity}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end">
+                  <span className="text-[15px] leading-6 font-bold text-[#111827] tabular-nums">
+                    {formatCurrency(item.price * item.quantity)}
+                  </span>
+                  <ReviewProductAction slug={prod?.slug} eligibility={eligibility} />
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* ================= ADDRESS + PAYMENT ================= */}
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="flex flex-col gap-6">
+          <section className={`${cardCls} p-5`}>
+            <h2 className={cardTitleCls}>Địa chỉ nhận hàng</h2>
+            {/* break-words: soft-wrap unbreakable user strings so the card never
+                widens the grid track at 375/390. */}
+            <div className="mt-4 space-y-1.5 text-[13px] leading-6 break-words text-[#4B5563]">
+              <p className="text-[14px] leading-6 font-semibold text-[#111827]">
+                {order.customer.name}
               </p>
               <p>
-                <span className="text-muted-foreground">Số điện thoại:</span>{' '}
-                {order.customer.phone}
+                {order.customer.phone} · {order.customer.email}
               </p>
+              <p>{order.customer.address}</p>
               <p>
-                <span className="text-muted-foreground">Email:</span> {order.customer.email}
-              </p>
-              <p>
-                <span className="text-muted-foreground">Địa chỉ:</span> {order.customer.address}
+                Giao hàng tiêu chuẩn ·{' '}
+                {order.shipping > 0 ? formatCurrency(order.shipping) : 'Miễn phí'}
               </p>
               {order.note && (
                 <p>
-                  <span className="text-muted-foreground">Ghi chú:</span> {order.note}
+                  <span className="text-[#6B7280]">Ghi chú:</span> {order.note}
                 </p>
               )}
-            </CardContent>
-          </Card>
+            </div>
+            <div className="mt-4 border-t border-[#E5E7EB] pt-4">
+              <p className="text-[12px] leading-5 text-[#6B7280]">
+                Dự kiến giao trong 3–5 ngày làm việc sau khi xác nhận. Mã vận đơn sẽ xuất hiện ngay
+                khi đơn được bàn giao.
+              </p>
+            </div>
+          </section>
+
+          <section className={`${cardCls} flex items-start gap-4 p-5`}>
+            <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-full">
+              <Headset className="size-5" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-[14px] leading-6 font-semibold text-[#111827]">
+                Chúng tôi luôn sẵn sàng hỗ trợ
+              </h2>
+              <p className="mt-1 text-[12px] leading-5 break-words text-[#6B7280]">
+                Cung cấp mã{' '}
+                <span className="font-mono font-semibold text-[#111827]">{orderCodeOf(order)}</span>{' '}
+                khi liên hệ.
+              </p>
+              <Link
+                to="/lien-he"
+                className="text-primary mt-1 inline-flex items-center gap-1 text-[13px] font-semibold transition-colors hover:underline"
+              >
+                Liên hệ hỗ trợ
+                <ArrowRight className="size-3.5" aria-hidden />
+              </Link>
+            </div>
+          </section>
         </div>
 
-        <Card className={cardCls + ' h-fit min-w-0'}>
-          <CardHeader>
-            <CardTitle className="text-base">Tổng đơn hàng</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Tạm tính</span>
-              <span className="font-mono">{formatCurrency(order.subtotal)}</span>
+        <section className={`${cardCls} h-fit p-5`}>
+          <h2 className={cardTitleCls}>Thông tin thanh toán</h2>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] pb-4">
+            <span className="text-[13px] leading-6 break-words text-[#4B5563]">
+              {order.payment.method === 'cash'
+                ? 'Thanh toán khi nhận hàng (COD)'
+                : 'Chuyển khoản ngân hàng (VietQR)'}
+            </span>
+            <PaymentChip status={order.payment.status} />
+          </div>
+
+          <dl className="mt-4 space-y-2.5 text-[13px] leading-6">
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-[#6B7280]">Tạm tính ({totalQty} sản phẩm)</dt>
+              <dd className="text-[#111827] tabular-nums">{formatCurrency(order.subtotal)}</dd>
             </div>
             {order.discount > 0 && (
-              <div className="flex justify-between text-success">
-                <span className="text-muted-foreground">Giảm giá</span>
-                <span className="font-mono">-{formatCurrency(order.discount)}</span>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-[#6B7280]">Giảm giá</dt>
+                <dd className="text-[#16A34A] tabular-nums">-{formatCurrency(order.discount)}</dd>
               </div>
             )}
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Phí vận chuyển</span>
-              <span className="font-mono">
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-[#6B7280]">Phí giao hàng</dt>
+              <dd className="text-[#111827] tabular-nums">
                 {order.shipping > 0 ? formatCurrency(order.shipping) : 'Miễn phí'}
-              </span>
+              </dd>
             </div>
-            <div className="border-border flex justify-between border-t pt-3 text-base font-bold">
-              <span>Tổng cộng</span>
-              <span className="text-primary font-mono">{formatCurrency(order.total)}</span>
-            </div>
-            <div className="text-muted-foreground pt-2 text-xs">
-              Phương thức thanh toán:{' '}
-              <span className="font-medium text-foreground">
-                {order.payment.method === 'cash' ? 'Thanh toán khi nhận hàng (COD)' : 'Chuyển khoản ngân hàng'}
-              </span>
-            </div>
-          </CardContent>
-        </Card>
+          </dl>
+
+          <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#E5E7EB] pt-4">
+            <span className="text-[14px] font-semibold text-[#111827]">Tổng cộng</span>
+            <span className="text-[20px] leading-7 font-bold text-[#111827] tabular-nums">
+              {formatCurrency(order.total)}
+            </span>
+          </div>
+
+          <p className="mt-3 text-[11px] leading-4 text-[#9CA3AF]">
+            Tất cả giá được niêm yết bằng VNĐ.
+          </p>
+          {order.payment.status === 'paid' && order.paidAt && (
+            <p className="mt-1 text-[11px] leading-4 text-[#9CA3AF]">
+              Thanh toán lúc {formatDateTime(order.paidAt)}
+            </p>
+          )}
+        </section>
       </div>
 
       {/* ============ CANCEL CONFIRMATION — overlays-spec TILE 02 (verbatim) ============
@@ -287,12 +461,13 @@ export default function OrderDetailPage() {
             </span>
             <div className="flex-1 space-y-1.5">
               <AlertDialogTitle className="leading-snug">
-                Hủy đơn hàng <span className="text-primary font-mono font-black">{orderCodeOf(order)}</span>?
+                Hủy đơn hàng{' '}
+                <span className="text-primary font-mono font-black">{orderCodeOf(order)}</span>?
               </AlertDialogTitle>
               <AlertDialogDescription className="text-xs leading-relaxed">
                 Đơn hàng đang ở trạng thái{' '}
-                <span className="text-accent font-medium">{STATUS_LABELS[order.status]}</span>. Sau khi hủy,
-                phôi in 3D sẽ giải phóng khỏi hàng chờ xưởng chế tác.
+                <span className="text-accent font-medium">{STATUS_LABELS[order.status]}</span>. Sau khi
+                hủy, phôi in 3D sẽ giải phóng khỏi hàng chờ xưởng chế tác.
               </AlertDialogDescription>
             </div>
           </AlertDialogHeader>
@@ -329,7 +504,8 @@ export default function OrderDetailPage() {
                 className="text-foreground mb-1.5 flex items-center justify-between font-semibold"
               >
                 <span>
-                  Ghi chú thêm cho 3D RUBY <span className="text-muted-foreground text-[11px] font-normal">(tùy chọn)</span>
+                  Ghi chú thêm cho 3D RUBY{' '}
+                  <span className="text-muted-foreground text-[11px] font-normal">(tùy chọn)</span>
                 </span>
                 <span className="text-muted-foreground text-[10px]">Tối đa 200 ký tự</span>
               </label>
@@ -347,8 +523,9 @@ export default function OrderDetailPage() {
             <div className="border-destructive/20 bg-background text-muted-foreground flex items-start gap-2 rounded-lg border p-2.5 text-[11px]">
               <Ban className="text-destructive mt-0.5 size-3.5 shrink-0" aria-hidden />
               <span>
-                Nếu bạn đã thanh toán qua <span className="text-foreground font-semibold">VietQR</span>, hoàn
-                tiền tự động vào tài khoản gốc trong vòng 24h làm việc. COD không phát sinh chi phí.
+                Nếu bạn đã thanh toán qua{' '}
+                <span className="text-foreground font-semibold">VietQR</span>, hoàn tiền tự động vào
+                tài khoản gốc trong vòng 24h làm việc. COD không phát sinh chi phí.
               </span>
             </div>
           </div>

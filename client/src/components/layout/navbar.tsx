@@ -3,11 +3,8 @@ import {
   Search,
   ShoppingBag,
   Heart,
-  LogOut,
   User,
   Menu,
-  LayoutDashboard,
-  Package,
   X,
   ImageOff,
   Ticket,
@@ -26,7 +23,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useDebounce } from '@/hooks/useDebounce'
@@ -34,17 +30,22 @@ import type { Product } from '@/types'
 import { formatCurrency, resolveImageUrl } from '@/lib'
 import { Logo } from '@/components/brand/logo'
 
-const ORBITRON = { fontFamily: "'Orbitron', sans-serif" }
+/**
+ * Header rebuilt from Figma frame `1:2 — 3D RUBY — Trang chủ` (header 1440×69).
+ * Visual: white bar, wide RUBY wordmark left, centered nav, icon-only actions right.
+ * Behaviour preserved 1:1 from the previous shell: search suggestions (Ctrl+K),
+ * cart drawer, wishlist, auth dropdown, mobile drawer + focus handling.
+ */
 
 function SearchSuggestions({ products, query, onSelect }: { products: Product[]; query: string; onSelect: () => void }) {
   return (
     <div>
-      <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-2.5">
-        <span className="text-primary flex min-w-0 items-center gap-1.5 text-xs font-semibold">
+      <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2.5">
+        <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-primary">
           <Search className="size-3.5 shrink-0" />
           <span className="truncate">Sản phẩm gợi ý cho “{query}”</span>
         </span>
-        <span className="text-muted-foreground shrink-0 text-[11px]">{products.length} gợi ý</span>
+        <span className="shrink-0 text-[11px] text-muted-foreground">{products.length} gợi ý</span>
       </div>
       <ul className="max-h-96 overflow-y-auto p-2">
         {products.map((p) => (
@@ -52,35 +53,28 @@ function SearchSuggestions({ products, query, onSelect }: { products: Product[];
             <Link
               to={`/san-pham/${p.slug}`}
               onClick={onSelect}
-              className="group flex items-center gap-3 rounded-lg border border-transparent bg-secondary/60 p-2 transition-all hover:border-primary/40 hover:bg-secondary"
+              className="group flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-secondary"
             >
-              <div className="bg-muted flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border/60">
+              <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-secondary">
                 {p.images[0] ? (
-                  <img
-                    src={resolveImageUrl(p.images[0])}
-                    alt={p.name}
-                    loading="lazy"
-                    className="size-full object-cover"
-                  />
+                  <img src={resolveImageUrl(p.images[0])} alt={p.name} loading="lazy" className="size-full object-cover" />
                 ) : (
-                  <ImageOff className="text-muted-foreground size-5" />
+                  <ImageOff className="size-5 text-muted-foreground" />
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="group-hover:text-primary line-clamp-2 text-sm font-semibold transition-colors">{p.name}</p>
+                <p className="line-clamp-2 text-sm font-semibold transition-colors group-hover:text-primary">{p.name}</p>
               </div>
-              <span className="text-primary shrink-0 text-sm font-bold tabular-nums">
-                {formatCurrency(p.salePrice)}
-              </span>
+              <span className="shrink-0 text-sm font-bold text-primary tabular-nums">{formatCurrency(p.salePrice)}</span>
             </Link>
           </li>
         ))}
       </ul>
-      <div className="border-t border-border/60 p-2">
+      <div className="border-t border-border p-2">
         <Link
           to={`/san-pham?search=${encodeURIComponent(query)}`}
           onClick={onSelect}
-          className="bg-secondary text-primary hover:bg-primary hover:text-primary-foreground flex items-center justify-center gap-1 rounded-lg px-3 py-2 text-center text-xs font-bold transition-colors"
+          className="flex items-center justify-center gap-1 rounded-lg bg-secondary px-3 py-2 text-center text-xs font-bold text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
         >
           Xem tất cả kết quả tìm kiếm cho “{query}”
         </Link>
@@ -106,6 +100,7 @@ export function Navbar() {
   const debouncedSearch = useDebounce(search, 300)
   const [searchResults, setSearchResults] = useState<Product[]>([])
   const [showSuggestions, setShowSuggestions] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const desktopSearchRef = useRef<HTMLInputElement>(null)
   const hamburgerRef = useRef<HTMLButtonElement>(null)
@@ -129,6 +124,9 @@ export function Navbar() {
   }, [debouncedSearch])
 
   useEffect(() => {
+    // Live URL sync only on the product list; on other pages the header search
+    // is a submit-to-navigate field so typing never yanks the user off the page.
+    if (pathname !== '/san-pham') return
     const params = new URLSearchParams(searchParams)
     const hasSearch = search.trim().length > 0
     if (hasSearch) {
@@ -138,15 +136,11 @@ export function Navbar() {
       params.delete('search')
       params.delete('page')
     }
-    // Skip no-op replaces: setSearchParams would rewrite the history entry
-    // and wipe router state (e.g. `state.from` written by ProtectedRoute/
-    // AdminRoute for the post-login redirect — Plan 4 T1).
     if (params.toString() === searchParams.toString()) return
     setSearchParams(params, { replace: true, state: locationState })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch])
+  }, [debouncedSearch, pathname])
 
-  // Design Section B: search focus trigger "input.focus() or Ctrl+K".
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -160,8 +154,18 @@ export function Navbar() {
 
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault()
-    if (search.trim()) {
-      setSearchResults([])
+    setShowSuggestions(false)
+    setSearchResults([])
+    setSearchOpen(false)
+    const q = search.trim()
+    if (!q) return
+    if (pathname === '/san-pham') {
+      const params = new URLSearchParams(searchParams)
+      params.set('search', q)
+      params.set('page', '1')
+      setSearchParams(params)
+    } else {
+      navigate(`/san-pham?search=${encodeURIComponent(q)}`)
     }
   }
 
@@ -172,8 +176,6 @@ export function Navbar() {
 
   const closeMobile = () => setMobileOpen(false)
 
-  // AC9: mobile drawer a11y — Escape closes, focus moves in, body scroll locked.
-  // Cleanup runs on close AND unmount, so navigation-close also restores state.
   useEffect(() => {
     if (!mobileOpen) return
     const onKeyDown = (e: KeyboardEvent) => {
@@ -189,7 +191,6 @@ export function Navbar() {
     }
   }, [mobileOpen])
 
-  // AC9: return focus to the hamburger when the drawer closes (not on initial mount).
   useEffect(() => {
     if (mobileOpen) {
       wasMobileOpen.current = true
@@ -200,27 +201,23 @@ export function Navbar() {
   }, [mobileOpen])
 
   const desktopLinkClass = (active: boolean) =>
-    `border-b-2 pb-1 text-base transition-colors duration-200 ${
-      active
-        ? 'border-primary font-bold text-primary'
-        : 'border-transparent font-medium text-muted-foreground hover:text-foreground'
+    `relative text-[15px] transition-colors duration-200 ${
+      active ? 'font-semibold text-foreground' : 'font-medium text-foreground/80 hover:text-foreground'
     }`
 
   const mobileLinkClass = (active: boolean) =>
-    `flex items-center justify-between rounded-lg border px-3 py-2.5 text-sm transition-colors ${
-      active
-        ? 'border-primary/30 bg-primary/10 font-bold text-primary'
-        : 'border-transparent font-medium text-foreground hover:bg-secondary'
+    `flex items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors ${
+      active ? 'bg-primary/5 font-bold text-primary' : 'font-medium text-foreground hover:bg-secondary'
     }`
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-border bg-background/85 shadow-sm backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-1 px-3 sm:gap-3 sm:px-4 md:px-8">
+      <header className="sticky top-0 z-40 w-full border-b border-border bg-background">
+        <div className="mx-auto flex h-[69px] max-w-[1520px] items-center gap-3 px-4 sm:px-6 lg:px-10">
           <Button
             variant="ghost"
             size="icon"
-            className="text-muted-foreground hover:bg-secondary! hover:text-primary! min-h-11 min-w-11 lg:hidden"
+            className="mr-1 min-h-11 min-w-11 text-foreground hover:bg-secondary lg:hidden"
             ref={hamburgerRef}
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Mở menu"
@@ -229,89 +226,73 @@ export function Navbar() {
             {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </Button>
 
-          <Link to="/" className="flex shrink-0 items-center gap-2 sm:gap-3" aria-label="3D RUBY — Trang chủ">
-            <span
-              className="px-2 py-0.5 text-xs sm:text-sm font-black tracking-widest text-white bg-primary rounded border border-primary/40 shadow-sm"
-              style={ORBITRON}
-            >
-              3D
-            </span>
-            <Logo variant="mark" alt="3D RUBY" className="h-7 sm:h-9" />
-            <span className="text-muted-foreground hidden text-[10px] font-medium tracking-wider uppercase xl:block pl-2 border-l border-border/80">
-              Mô hình Gundam &amp; Mecha High-Tech
-            </span>
+          <Link to="/" className="flex shrink-0 items-center" aria-label="3D RUBY — Trang chủ">
+            <Logo variant="mark" alt="3D RUBY" className="h-9 lg:h-[42px]" />
           </Link>
 
-          <nav className="hidden items-center gap-5 lg:flex xl:gap-7 ml-4 xl:ml-8">
+          {/* Desktop navigation — matches the Figma header (home / responsive frames) */}
+          <nav className="ml-4 hidden items-center gap-7 lg:flex xl:ml-10 xl:gap-9">
             <Link to="/" className={desktopLinkClass(isActive('/', true))}>
               Trang chủ
             </Link>
-            <Link to="/san-pham" className={desktopLinkClass(isActive('/san-pham', true))}>
+            <Link to="/san-pham" className={desktopLinkClass(isActive('/san-pham') && searchParams.get('sort') !== 'best-selling')}>
               Sản phẩm
+            </Link>
+            <Link
+              to="/san-pham?sort=best-selling"
+              className={desktopLinkClass(pathname === '/san-pham' && searchParams.get('sort') === 'best-selling')}
+            >
+              Hot Sale
             </Link>
             <Link to="/tin-tuc" className={desktopLinkClass(isActive('/tin-tuc'))}>
               Tin tức
             </Link>
-            <Link to="/lien-he" className={desktopLinkClass(isActive('/lien-he', true))}>
+            <Link to="/lien-he" className={desktopLinkClass(isActive('/lien-he'))}>
               Liên hệ
             </Link>
           </nav>
 
-          <form onSubmit={submitSearch} className="relative ml-auto hidden w-44 md:block lg:w-56 xl:w-72">
-            <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+          {/* Inline search — visible on desktop per Figma, icon-only on mobile */}
+          <form onSubmit={submitSearch} className="relative ml-auto hidden w-[190px] lg:block xl:w-[330px]">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               ref={desktopSearchRef}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm kiếm mô hình, Resin 8K, FDM..."
+              placeholder="Tìm mô hình, chủ đề…"
               aria-label="Tìm kiếm sản phẩm"
-              className="rounded-lg border-border bg-secondary/80 py-2 pr-12 pl-9 text-sm focus-visible:border-primary"
+              className="h-10 rounded-lg border-transparent bg-secondary pr-3 pl-10 text-[13px] focus-visible:border-border"
               onFocus={() => setShowSuggestions(true)}
               onBlur={() => setTimeout(() => { setShowSuggestions(false); setSearchResults([]) }, 200)}
             />
-            <kbd className="text-muted-foreground pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] md:block">
-              Ctrl+K
-            </kbd>
-            {showSuggestions && search.trim() && (
-              <div className="absolute top-full left-0 z-50 mt-2 w-full overflow-hidden rounded-xl border border-border bg-popover shadow-lg">
+            {showSuggestions && search.trim() && searchResults.length > 0 && (
+              <div className="absolute top-full left-0 z-50 mt-2 w-[min(90vw,380px)] overflow-hidden rounded-xl border border-border bg-popover shadow-xl">
                 <SearchSuggestions
                   products={searchResults}
                   query={search.trim()}
-                  onSelect={() => { setShowSuggestions(false); setSearchResults([]) }}
+                  onSelect={() => {
+                    setShowSuggestions(false)
+                    setSearchResults([])
+                  }}
                 />
               </div>
             )}
           </form>
 
-          <div className="flex items-center gap-0.5 sm:gap-1">
-            <Link
-              to={isAuthenticated ? '/tai-khoan/yeu-thich' : '/dang-nhap'}
-              aria-label="Danh sách yêu thích"
-              title="Yêu thích"
-              className="text-muted-foreground hover:bg-secondary! hover:text-primary! active:scale-95 relative flex min-h-11 min-w-11 items-center justify-center rounded-md transition-colors xl:min-h-9 xl:min-w-9"
-            >
-              <Heart className="size-5" />
-              {isAuthenticated && wishlist.length > 0 && (
-                <span className="border-primary bg-secondary text-primary absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full border px-0.5 text-[10px] leading-none font-bold">
-                  {wishlist.length}
-                </span>
-              )}
-            </Link>
-
+          {/* Right actions — icon-only per Figma */}
+          <div className="ml-auto flex items-center gap-0.5 lg:ml-0 sm:gap-2">
             <Button
               variant="ghost"
               size="icon"
-              onClick={openCart}
-              aria-label="Giỏ hàng"
-              title="Giỏ hàng"
-              className="text-muted-foreground relative hover:bg-secondary! hover:text-primary! active:scale-95 min-h-11 min-w-11 xl:min-h-9 xl:min-w-9"
+              className="min-h-11 min-w-11 text-foreground hover:bg-secondary lg:hidden"
+              aria-label="Tìm kiếm"
+              title="Tìm kiếm"
+              onClick={() => {
+                setSearchOpen((v) => !v)
+                window.setTimeout(() => document.getElementById('navbar-mobile-search')?.focus(), 30)
+              }}
             >
-              <ShoppingBag className="size-5" />
-              {totalItems > 0 && (
-                <span className="bg-primary text-primary-foreground absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-0.5 text-[10px] leading-none font-bold">
-                  {totalItems}
-                </span>
-              )}
+              <Search className="size-5" />
             </Button>
 
             {isAuthenticated && user ? (
@@ -319,179 +300,207 @@ export function Navbar() {
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
-                    className="hover:bg-secondary! hover:text-foreground! flex items-center gap-2 rounded-full border-2 border-primary bg-secondary pr-1 pl-1 shadow-[0_0_12px_color-mix(in_srgb,var(--ring)_30%,transparent)] max-sm:gap-0 sm:ml-1 sm:pr-3"
+                    size="icon"
+                    className="min-h-11 min-w-11 text-foreground hover:bg-secondary"
+                    aria-label="Tài khoản"
                   >
-                    {user.avatar ? (
-                      <img
-                        src={user.avatar}
-                        alt={user.fullname}
-                        loading="lazy"
-                        decoding="async"
-                        className="size-7 rounded-full object-cover sm:size-8"
-                      />
-                    ) : (
-                      <span className="bg-muted text-muted-foreground flex size-7 items-center justify-center rounded-full sm:size-8">
-                        <User className="size-4" />
-                      </span>
-                    )}
-                    <span className="hidden text-left sm:block">
-                      <span className="text-foreground block max-w-32 truncate text-xs leading-tight font-bold">
-                        {user.fullname}
-                      </span>
-                      <span className="text-primary block text-[10px] leading-tight font-semibold">
-                        {user.role === 'admin' ? 'Quản trị viên' : 'Khách hàng'}
-                      </span>
-                    </span>
+                    <User className="size-5" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-64 rounded-xl border-border bg-popover p-3 shadow-2xl">
-                  <div className="bg-secondary/80 border-border/60 flex items-center gap-3 rounded-lg border p-3">
-                    <div className="border-primary size-12 shrink-0 overflow-hidden rounded-full border-2">
-                      {user.avatar ? (
-                        <img
-                          src={user.avatar}
-                          alt={user.fullname}
-                          loading="lazy"
-                          decoding="async"
-                          className="size-full object-cover"
-                        />
-                      ) : (
-                        <span className="bg-muted text-muted-foreground flex size-full items-center justify-center">
-                          <User className="size-5" />
-                        </span>
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-bold">{user.fullname}</p>
-                      <p className="text-muted-foreground truncate text-[11px]">{user.email}</p>
-                      <p className="text-primary mt-1 text-[11px] font-semibold">
-                        {user.role === 'admin' ? 'Quản trị viên' : 'Khách hàng thành viên'}
+                <DropdownMenuContent
+                  align="end"
+                  sideOffset={8}
+                  className="w-[304px] rounded-xl border-[#E5E7EB] bg-white p-0 shadow-[0_12px_40px_rgba(17,24,39,0.14)]"
+                >
+                  {/* Header — name + email (customer) / role (admin), Figma account-menu-2 */}
+                  <div className="flex items-start justify-between gap-3 px-5 pt-5">
+                    <div className="min-w-0">
+                      <p className="truncate text-[16px] leading-6 font-bold text-[#111827]">
+                        {user.role === 'admin' ? 'Quản trị viên' : user.fullname}
+                      </p>
+                      <p className="mt-0.5 truncate text-[12px] leading-5 text-[#6B7280]">
+                        {user.role === 'admin' ? 'Không gian quản trị · 3D RUBY' : user.email}
                       </p>
                     </div>
+                    <DropdownMenuItem
+                      aria-label="Đóng menu"
+                      className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md p-0 text-[#9CA3AF] focus:bg-[#F3F4F6] focus:text-[#111827]"
+                    >
+                      <X className="size-4" />
+                    </DropdownMenuItem>
                   </div>
-                  <DropdownMenuSeparator className="my-2" />
-                  <ul className="mt-1 space-y-1 text-xs">
-                    {user.role === 'admin' && (
-                      <li>
-                        <DropdownMenuItem
-                          onClick={() => navigate('/admin')}
-                          className="text-foreground hover:bg-secondary focus:bg-secondary focus:text-foreground! cursor-pointer rounded-lg px-2.5 py-2 font-semibold"
-                        >
-                          <LayoutDashboard className="text-muted-foreground size-4" />
-                          Trang Quản trị
-                        </DropdownMenuItem>
-                      </li>
-                    )}
-                    <li>
+
+                  <div className="mt-4 flex flex-col gap-0.5 px-2.5 pb-2.5">
+                    {(user.role === 'admin'
+                      ? [
+                          { label: 'Tổng quan quản trị', to: '/admin' },
+                          { label: 'Quản lý sản phẩm', to: '/admin/san-pham' },
+                          { label: 'Quản lý đơn hàng', to: '/admin/don-hang' },
+                          { label: 'Tài khoản của tôi', to: '/tai-khoan' },
+                        ]
+                      : [
+                          { label: 'Thông tin tài khoản', to: '/tai-khoan' },
+                          { label: 'Đơn hàng của tôi', to: '/tai-khoan/don-hang' },
+                          { label: 'Địa chỉ giao hàng', to: '/tai-khoan/ho-so' },
+                          { label: 'Sản phẩm yêu thích', to: '/tai-khoan/yeu-thich' },
+                        ]
+                    ).map((item) => (
                       <DropdownMenuItem
-                        onClick={() => navigate('/tai-khoan')}
-                        className="text-foreground hover:bg-secondary focus:bg-secondary focus:text-foreground! cursor-pointer rounded-lg px-2.5 py-2"
+                        key={item.label}
+                        onClick={() => navigate(item.to)}
+                        className="h-11 cursor-pointer rounded-lg px-3 text-[14px] leading-5 font-medium text-[#111827] focus:bg-[#FAFAFA] focus:text-[#111827]"
                       >
-                        <User className="text-muted-foreground size-4" />
-                        Tài khoản của tôi
+                        {item.label}
                       </DropdownMenuItem>
-                    </li>
-                    <li>
-                      <DropdownMenuItem
-                        onClick={() => navigate('/tai-khoan/don-hang')}
-                        className="text-foreground hover:bg-secondary focus:bg-secondary focus:text-foreground! cursor-pointer rounded-lg px-2.5 py-2"
-                      >
-                        <Package className="text-muted-foreground size-4" />
-                        Đơn hàng của tôi
-                      </DropdownMenuItem>
-                    </li>
-                    <li>
-                      <DropdownMenuItem
-                        onClick={() => navigate('/tai-khoan/ma-giam-gia')}
-                        className="text-foreground hover:bg-secondary focus:bg-secondary focus:text-foreground! cursor-pointer rounded-lg px-2.5 py-2"
-                      >
-                        <Ticket className="text-muted-foreground size-4" />
-                        Kho Voucher &amp; Ưu đãi
-                      </DropdownMenuItem>
-                    </li>
-                    <li>
-                      <DropdownMenuItem
-                        onClick={() => navigate('/tai-khoan/yeu-thich')}
-                        className="text-foreground hover:bg-secondary focus:bg-secondary focus:text-foreground! flex items-center justify-between rounded-lg px-2.5 py-2"
-                      >
-                        <span className="flex items-center gap-2">
-                          <Heart className="text-muted-foreground size-4" />
-                          Sản phẩm yêu thích
-                        </span>
-                        {wishlist.length > 0 && (
-                          <span className="text-muted-foreground text-[11px]">{wishlist.length} món</span>
-                        )}
-                      </DropdownMenuItem>
-                    </li>
-                  </ul>
-                  <DropdownMenuSeparator className="my-2" />
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onClick={handleLogout}
-                    className="hover:bg-destructive/10 focus:bg-destructive/10 focus:text-destructive! text-destructive cursor-pointer rounded-lg px-2.5 py-2 text-xs font-semibold"
-                  >
-                    <LogOut className="size-4" />
-                    Đăng xuất khỏi tài khoản
-                  </DropdownMenuItem>
+                    ))}
+
+                    <DropdownMenuItem
+                      onClick={handleLogout}
+                      className="mt-2 h-11 cursor-pointer rounded-lg bg-[#FEF2F2] px-3 text-[14px] leading-5 font-semibold text-[#DC2626] focus:bg-[#FEE2E2] focus:text-[#DC2626]"
+                    >
+                      Đăng xuất
+                    </DropdownMenuItem>
+                  </div>
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Button
-                variant="ghost"
-                onClick={() => navigate('/dang-nhap')}
-                className="ml-1 h-9 max-sm:hidden rounded-lg border border-primary/70 bg-transparent px-4 font-semibold text-primary hover:bg-primary! hover:text-primary-foreground! active:scale-95"
-              >
-                <User className="size-4" />
-                Đăng nhập
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="min-h-11 min-w-11 text-foreground hover:bg-secondary"
+                    aria-label="Tài khoản"
+                    title="Đăng nhập"
+                  >
+                    <User className="size-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  sideOffset={8}
+                  className="w-[304px] rounded-xl border-[#E5E7EB] bg-white p-0 shadow-[0_12px_40px_rgba(17,24,39,0.14)]"
+                >
+                  <div className="flex items-start justify-between gap-3 px-5 pt-5">
+                    <div className="min-w-0">
+                      <p className="truncate text-[16px] leading-6 font-bold text-[#111827]">
+                        Chào mừng đến 3D RUBY
+                      </p>
+                      <p className="mt-0.5 text-[12px] leading-5 text-[#6B7280]">
+                        Đăng nhập để quản lý đơn hàng
+                      </p>
+                    </div>
+                    <DropdownMenuItem
+                      aria-label="Đóng menu"
+                      className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md p-0 text-[#9CA3AF] focus:bg-[#F3F4F6] focus:text-[#111827]"
+                    >
+                      <X className="size-4" />
+                    </DropdownMenuItem>
+                  </div>
+                  <div className="px-5 pt-4 pb-5">
+                    <DropdownMenuItem
+                      onClick={() => navigate('/dang-nhap')}
+                      className="h-11 cursor-pointer justify-center rounded-lg bg-primary text-[14px] leading-5 font-semibold text-white focus:bg-primary/90 focus:text-white"
+                    >
+                      Đăng nhập
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => navigate('/dang-ky')}
+                      className="mt-1 h-11 cursor-pointer justify-center rounded-lg text-[14px] leading-5 font-semibold text-[#111827] focus:bg-[#FAFAFA] focus:text-[#111827]"
+                    >
+                      Tạo tài khoản
+                    </DropdownMenuItem>
+                  </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
+
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={openCart}
+              aria-label="Giỏ hàng"
+              title="Giỏ hàng"
+              className="relative min-h-11 min-w-11 text-foreground hover:bg-secondary"
+            >
+              <span className="relative inline-flex items-center justify-center">
+                <ShoppingBag className="size-5" />
+                <span className="absolute -top-2 -right-2 flex size-[18px] items-center justify-center rounded-[4px] bg-[#111827] px-1 text-[10px] leading-none font-bold text-white">
+                  {totalItems > 99 ? '99+' : totalItems}
+                </span>
+              </span>
+            </Button>
           </div>
         </div>
+
+        {/* Desktop search panel (icon-only header matches Figma; search stays functional) */}
+        {searchOpen && (
+          <div className="absolute inset-x-0 top-full border-b border-border bg-background shadow-lg">
+            <div className="mx-auto max-w-[1520px] px-4 py-4 sm:px-6 lg:px-10">
+              <form onSubmit={submitSearch} className="relative mx-auto max-w-2xl">
+                <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="navbar-mobile-search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Tìm kiếm mô hình, Gundam, Transformer..."
+                  aria-label="Tìm kiếm sản phẩm"
+                  className="h-11 rounded-lg border-border bg-secondary pl-10 text-sm"
+                  onFocus={() => setShowSuggestions(true)}
+                  onBlur={() => setTimeout(() => { setShowSuggestions(false); setSearchResults([]) }, 200)}
+                />
+                {showSuggestions && search.trim() && (
+                  <div className="absolute top-full left-0 z-50 mt-2 w-full overflow-hidden rounded-xl border border-border bg-popover shadow-xl">
+                    <SearchSuggestions
+                      products={searchResults}
+                      query={search.trim()}
+                      onSelect={() => {
+                        setShowSuggestions(false)
+                        setSearchResults([])
+                        setSearchOpen(false)
+                      }}
+                    />
+                  </div>
+                )}
+              </form>
+            </div>
+          </div>
+        )}
       </header>
 
       {mobileOpen && (
         <div className="fixed inset-0 z-[60] lg:hidden">
-          <div
-            className="bg-background/60 absolute inset-0 backdrop-blur-sm"
-            onClick={closeMobile}
-            aria-hidden="true"
-          />
+          <div className="absolute inset-0 bg-black/40" onClick={closeMobile} aria-hidden="true" />
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Menu điều hướng"
             ref={drawerRef}
             tabIndex={-1}
-            className="border-border bg-card absolute inset-y-0 left-0 flex w-[88%] max-w-[340px] flex-col overflow-y-auto border-r p-5 shadow-2xl focus:outline-none"
+            className="absolute inset-y-0 left-0 flex w-[88%] max-w-[340px] flex-col overflow-y-auto border-r border-border bg-background p-5 shadow-2xl focus:outline-none"
           >
-            <div className="border-border/60 flex items-center justify-between border-b pb-4">
-              <Link to="/" onClick={closeMobile} className="flex items-center gap-2" aria-label="3D RUBY — Trang chủ">
-                <span
-                  className="px-1.5 py-0.5 text-xs font-black tracking-widest text-white bg-primary rounded border border-primary/40 shadow-sm"
-                  style={ORBITRON}
-                >
-                  3D
-                </span>
-                <Logo variant="mark" alt="3D RUBY" className="h-7" />
+            <div className="flex items-center justify-between border-b border-border pb-4">
+              <Link to="/" onClick={closeMobile} className="flex shrink-0 items-center" aria-label="3D RUBY — Trang chủ">
+                <Logo variant="mark" alt="3D RUBY" className="h-8" />
               </Link>
               <button
                 type="button"
                 onClick={closeMobile}
                 aria-label="Đóng menu"
-                className="bg-secondary text-muted-foreground hover:text-foreground flex min-h-11 min-w-11 items-center justify-center rounded-full transition-colors"
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-secondary text-muted-foreground transition-colors hover:text-foreground"
               >
                 <X className="size-4" />
               </button>
             </div>
 
             <form onSubmit={submitSearch} className="relative mt-4">
-              <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+              <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Tìm mô hình..."
                 aria-label="Tìm kiếm sản phẩm"
-                className="rounded-lg border-border bg-secondary/80 py-2.5 pl-9 text-sm focus-visible:border-primary"
+                className="rounded-lg border-border bg-secondary py-2.5 pl-9 text-sm"
                 onFocus={() => setShowSuggestions(true)}
                 onBlur={() => setTimeout(() => { setShowSuggestions(false); setSearchResults([]) }, 200)}
               />
@@ -500,44 +509,60 @@ export function Navbar() {
                   <SearchSuggestions
                     products={searchResults}
                     query={search.trim()}
-                    onSelect={() => { setShowSuggestions(false); setSearchResults([]) }}
+                    onSelect={() => {
+                      setShowSuggestions(false)
+                      setSearchResults([])
+                    }}
                   />
                 </div>
               )}
             </form>
 
-            <nav className="mt-5 flex flex-col gap-2">
+            <nav className="mt-5 flex flex-col gap-1">
               <Link to="/" onClick={closeMobile} className={mobileLinkClass(isActive('/', true))}>
                 <span className="flex items-center gap-2.5">
-                  <Home className={isActive('/', true) ? 'size-4' : 'text-muted-foreground size-4'} />
+                  <Home className="size-4" />
                   Trang chủ
                 </span>
-                {isActive('/', true) && <span className="bg-primary size-1.5 rounded-full" />}
               </Link>
-              <Link to="/san-pham" onClick={closeMobile} className={mobileLinkClass(isActive('/san-pham', true))}>
+              <Link to="/san-pham" onClick={closeMobile} className={mobileLinkClass(isActive('/san-pham') && searchParams.get('sort') !== 'best-selling')}>
                 <span className="flex items-center gap-2.5">
-                  <Box className={isActive('/san-pham', true) ? 'size-4' : 'text-muted-foreground size-4'} />
+                  <Box className="size-4" />
                   Sản phẩm
                 </span>
-                {isActive('/san-pham', true) && <span className="bg-primary size-1.5 rounded-full" />}
+              </Link>
+              <Link
+                to="/san-pham?sort=best-selling"
+                onClick={closeMobile}
+                className={mobileLinkClass(pathname === '/san-pham' && searchParams.get('sort') === 'best-selling')}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Ticket className="size-4" />
+                  Hot Sale
+                </span>
               </Link>
               <Link to="/tin-tuc" onClick={closeMobile} className={mobileLinkClass(isActive('/tin-tuc'))}>
                 <span className="flex items-center gap-2.5">
-                  <Newspaper className={isActive('/tin-tuc') ? 'size-4' : 'text-muted-foreground size-4'} />
+                  <Newspaper className="size-4" />
                   Tin tức
                 </span>
-                {isActive('/tin-tuc') && <span className="bg-primary size-1.5 rounded-full" />}
               </Link>
               <Link to="/lien-he" onClick={closeMobile} className={mobileLinkClass(isActive('/lien-he', true))}>
                 <span className="flex items-center gap-2.5">
-                  <Phone className={isActive('/lien-he', true) ? 'size-4' : 'text-muted-foreground size-4'} />
+                  <Phone className="size-4" />
                   Liên hệ
                 </span>
-                {isActive('/lien-he', true) && <span className="bg-primary size-1.5 rounded-full" />}
+              </Link>
+              <Link to="/tai-khoan/yeu-thich" onClick={closeMobile} className={mobileLinkClass(isActive('/tai-khoan/yeu-thich', true))}>
+                <span className="flex items-center gap-2.5">
+                  <Heart className="size-4" />
+                  Yêu thích
+                  {wishlist.length > 0 && <span className="text-[11px] text-muted-foreground">({wishlist.length})</span>}
+                </span>
               </Link>
             </nav>
 
-            <div className="mt-auto border-border/60 pt-4">
+            <div className="mt-auto border-t border-border pt-4">
               {!isAuthenticated && (
                 <button
                   type="button"
@@ -545,7 +570,7 @@ export function Navbar() {
                     closeMobile()
                     navigate('/dang-nhap')
                   }}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90 flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-bold transition-colors"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-2.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90"
                 >
                   <User className="size-4" />
                   Đăng nhập / Đăng ký

@@ -50,3 +50,16 @@ export const guestAiChatLimiter = rateLimit({
     data: null,
   },
 });
+
+export const uploadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: false,
+  message: {
+    success: false,
+    message: 'Quá nhiều lượt tải lên tệp trong thời gian ngắn, vui lòng thử lại sau 15 phút',
+    data: null,
+  },
+});

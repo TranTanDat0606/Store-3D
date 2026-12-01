@@ -130,7 +130,7 @@ export function AobingHero() {
             className="text-2xl leading-snug font-black tracking-tight text-foreground sm:text-3xl md:text-4xl lg:text-5xl lg:leading-[1.15] lg:font-extrabold"
           >
             Mô hình in 3D độc đáo —{' '}
-            <span className="text-primary lg:bg-gradient-to-r lg:from-primary lg:via-primary lg:to-amber-200 lg:bg-clip-text lg:text-transparent">
+            <span className="text-primary lg:bg-gradient-to-r lg:from-primary lg:via-primary lg:to-[#E5E7EB] lg:bg-clip-text lg:text-transparent">
               trưng bày thế giới của bạn
             </span>
           </motion.h1>
@@ -256,21 +256,27 @@ export function AobingHero() {
             <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent lg:from-background lg:via-transparent lg:to-background/30" />
             <div className="absolute inset-0 hidden bg-gradient-to-r from-background/80 via-transparent to-background/40 lg:block" />
 
-            {/* CINEMATIC SHOWCASE tag — truthful label without misleading 360 interactive claim */}
-            <div className="absolute top-4 left-4 z-20 hidden items-center gap-2 rounded-full border border-border/40 bg-background/85 px-3 py-1 text-[11px] text-foreground shadow-lg backdrop-blur-md lg:flex">
+            {/* MÔ HÌNH ĐỘC QUYỀN tag */}
+            <div className="absolute top-4 left-4 z-20 hidden items-center gap-2 rounded-full border border-primary/40 bg-background/90 px-3 py-1 text-[11px] text-foreground shadow-lg backdrop-blur-md lg:flex">
               <span className="size-2 rounded-full bg-primary animate-pulse" />
-              <span className="font-semibold tracking-wide uppercase text-[10px]">
-                Cinematic Video Showcase
+              <span className="font-bold tracking-wider uppercase text-[10px] text-primary">
+                Mô hình độc quyền
               </span>
             </div>
 
-            {/* Desktop Spec & Interactive CTA Card (visible at bottom, elevated on hover) */}
+            {/* Subtle bottom gradient overlay appearing on hover */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 hidden h-48 bg-gradient-to-t from-background/95 via-background/60 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 lg:block" />
+
+            {/* Desktop Spec & Interactive CTA Card (smooth hover fade-in & slide-up) */}
             {aobing && (
-              <div className="absolute inset-x-4 bottom-4 z-20 hidden flex-col gap-2.5 rounded-xl border border-border/60 bg-card/90 p-3.5 shadow-2xl backdrop-blur-md transition-all duration-300 lg:flex group-hover:border-primary/60 group-hover:bg-card">
+              <div className="absolute inset-x-4 bottom-4 z-20 hidden flex-col gap-2.5 rounded-xl border border-primary/50 bg-card/95 p-4 shadow-2xl backdrop-blur-md transition-all duration-300 ease-out opacity-0 translate-y-3 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 group-hover:pointer-events-auto lg:flex">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-xs font-bold text-foreground line-clamp-1">{aobing.name}</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="size-2 rounded-full bg-primary shrink-0 animate-pulse" />
+                    <span className="text-xs font-bold text-foreground line-clamp-1">{aobing.name}</span>
+                  </div>
                   <div className="flex items-baseline gap-1.5 shrink-0">
-                    <span className="text-xs font-bold text-primary">{formatCurrency(aobing.salePrice)}</span>
+                    <span className="text-sm font-extrabold text-primary">{formatCurrency(aobing.salePrice)}</span>
                     {aobing.originalPrice > aobing.salePrice && (
                       <span className="text-[10px] text-muted-foreground line-through">
                         {formatCurrency(aobing.originalPrice)}
@@ -280,22 +286,26 @@ export function AobingHero() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
-                  <span className="rounded bg-secondary/80 px-1.5 py-0.5 text-[10px] font-medium text-foreground">
+                  <span className="rounded bg-secondary/80 px-2 py-0.5 text-[10px] font-medium text-foreground border border-border/50">
                     {aobing.material}
                   </span>
                   {aobing.size && (
-                    <span className="rounded bg-secondary/80 px-1.5 py-0.5 text-[10px] font-medium text-foreground">
+                    <span className="rounded bg-secondary/80 px-2 py-0.5 text-[10px] font-medium text-foreground border border-border/50">
                       {aobing.size}
                     </span>
                   )}
+                  <span className="text-[10px] text-emerald-400 font-medium ml-auto">
+                    {aobing.stock > 0 ? `Còn hàng (${aobing.stock})` : 'Hết hàng'}
+                  </span>
                 </div>
 
                 {/* Desktop Action Buttons: Mua ngay & Xem chi tiết */}
-                <div className="grid grid-cols-2 gap-2 pt-1 border-t border-border/60">
+                <div className="grid grid-cols-2 gap-2.5 pt-1.5 border-t border-border/60">
                   <Button
                     size="sm"
                     onClick={handleBuyNow}
-                    className="min-h-9 text-xs font-bold gap-1.5 shadow-md shadow-primary/20"
+                    disabled={aobing.stock <= 0}
+                    className="min-h-10 text-xs font-bold gap-1.5 shadow-md shadow-primary/30 bg-primary hover:bg-primary/90 text-white"
                   >
                     <ShoppingBag className="size-3.5" />
                     Mua ngay
@@ -304,7 +314,7 @@ export function AobingHero() {
                     asChild
                     variant="outline"
                     size="sm"
-                    className="min-h-9 text-xs font-semibold gap-1.5 border-border hover:border-primary/50"
+                    className="min-h-10 text-xs font-semibold gap-1.5 border-border hover:border-primary/60 hover:text-primary bg-secondary/50"
                   >
                     <Link to={ctaHref}>
                       <Eye className="size-3.5" />

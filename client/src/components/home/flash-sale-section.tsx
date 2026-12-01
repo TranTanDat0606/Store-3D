@@ -97,7 +97,7 @@ function FlashCard({ product }: { product: Product }) {
           />
         ) : null}
         {discountPercent > 0 && (
-          <span className="absolute top-3 left-3 rounded-md bg-destructive px-2 py-0.5 text-xs font-bold text-foreground">
+          <span className="absolute top-3 left-3 rounded-md bg-primary px-2 py-0.5 text-xs font-bold text-white shadow-md shadow-primary/30">
             -{discountPercent}%
           </span>
         )}

@@ -3,7 +3,7 @@ import { Order, OrderItem, OrderStatus, PaymentMethod, PaymentStatus, Coupon, Pr
 import { AppError, assertOwnership, resourceNotFound } from '../utils/AppError';
 import { apiFeatures, parsePagination } from '../utils/apiFeatures';
 import { assertItemsActive } from './productQuery';
-import { computeDiscount } from './discountMath';
+import { computeDiscount, gameCouponMathInput } from './discountMath';
 import { BANK_TRANSFER_MIN_VND } from '../config/payment';
 import { couponQuantityGuardQuery, assertCouponQuantityApplied, COUPON_EXHAUSTED_MESSAGE } from './couponService';
 import { compensationPlanFor, runCompensation } from './orderCreation';
@@ -228,11 +228,8 @@ async function resolveCoupon(code: string | undefined, subtotal: number, userId?
       expiresAt: { $gt: new Date() },
     });
     if (userCoupon) {
-      // Game reward coupons are capped at MAX_DISCOUNT_VND at order time (GAP-2).
-      const { discountVnd: discount } = computeDiscount(
-        { type: userCoupon.type, value: userCoupon.discount, minOrder: 0, source: 'game' },
-        subtotal,
-      );
+      // Shared input with the preview path; honours the tier's minOrder and cap.
+      const { discountVnd: discount } = computeDiscount(gameCouponMathInput(userCoupon), subtotal);
       return { code: userCoupon.code, discount, isAdminCoupon: false, userCouponId: userCoupon._id };
     }
   }
