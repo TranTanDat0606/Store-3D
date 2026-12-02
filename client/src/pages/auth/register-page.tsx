@@ -134,24 +134,24 @@ export default function RegisterPage() {
   }
 
   return (
-    <section className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[606px_minmax(0,1fr)] lg:gap-12">
+    <section className="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 lg:px-10 lg:py-7">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[560px_minmax(0,1fr)] lg:gap-10">
         {/* Brand poster (asset cropped from the Figma frame) */}
         <div className="hidden lg:block">
           <img
             src="/assets/auth/auth-poster.png"
             alt="3D RUBY — Chào mừng bạn đến với 3D RUBY"
-            className="h-full max-h-[818px] w-full rounded-lg object-cover"
+            className="h-full max-h-[760px] w-full rounded-lg object-cover"
             loading="eager"
           />
         </div>
 
-        <div className="flex flex-col justify-center lg:pl-10 xl:pl-16">
+        <div className="flex flex-col justify-center lg:pl-8 xl:pl-12">
           <div className="w-full max-w-[460px]">
             <p className="text-[11px] font-bold tracking-[0.12em] text-primary uppercase">
               Gia nhập thế giới mô hình
             </p>
-            <h1 className="mt-2 text-[30px] leading-tight font-extrabold tracking-tight text-[#111827] lg:text-[34px]">
+            <h1 className="mt-2 text-[30px] leading-tight font-extrabold tracking-tight text-[#111827] lg:text-[31px]">
               Tạo tài khoản
             </h1>
             <p className="mt-2 text-[15px] text-gray-500">

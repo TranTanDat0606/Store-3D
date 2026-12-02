@@ -232,13 +232,13 @@ export function AdminLayout() {
     <div className="min-h-screen bg-white text-[#111827]">
       <div className="flex min-h-screen">
         {/* Desktop sidebar — white surface, 260px per Figma admin shell */}
-        <aside className="sticky top-0 hidden h-screen w-[260px] shrink-0 flex-col justify-between border-r border-[#E5E7EB] bg-white lg:flex">
+        <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col justify-between border-r border-[#E5E7EB] bg-white lg:flex">
           <SidebarBody supportCount={supportCount} />
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Topbar — breadcrumb + admin cluster */}
-          <header className="sticky top-0 z-30 h-[72px] border-b border-[#E5E7EB] bg-white">
+          <header className="sticky top-0 z-30 h-[72px] border-b border-[#E5E7EB] bg-white lg:h-[64px]">
             <div className="flex h-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
               <div className="flex min-w-0 items-center gap-3">
                 <button

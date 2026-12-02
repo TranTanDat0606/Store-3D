@@ -59,10 +59,10 @@ export const authInputClass =
 
 export function AuthShell({ children }: { active?: AuthTab; children: ReactNode }) {
   return (
-    <section className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[606px_minmax(0,1fr)] lg:gap-12">
+    <section className="mx-auto w-full max-w-[1360px] px-4 py-6 sm:px-6 lg:px-10 lg:py-7">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[560px_minmax(0,1fr)] lg:gap-10">
         {/* Brand poster (asset cropped from the Figma frame) */}
-        <div className="order-2 overflow-hidden rounded-xl border border-[#E5E7EB] bg-white lg:order-1 lg:max-h-[820px]">
+        <div className="order-2 overflow-hidden rounded-xl border border-[#E5E7EB] bg-white lg:order-1 lg:max-h-[760px]">
           <img
             src="/assets/auth/auth-poster.png"
             alt="3D RUBY — mô hình in 3D và phụ kiện in 3D"

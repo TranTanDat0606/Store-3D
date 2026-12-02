@@ -168,19 +168,19 @@ export const ProductCard = memo(function ProductCard({
 
         {/* Info */}
         {isTile ? (
-          <div className="flex flex-1 flex-col p-3.5 xl:p-4">
+          <div className="flex flex-1 flex-col p-3.5 lg:p-3 xl:p-3.5">
             <span className="line-clamp-1 text-[10px] leading-4 font-semibold tracking-[0.12em] text-[#6B7280] uppercase">
               {categoryName ?? '3D Model'}
             </span>
 
-            <h3 className="mt-1.5 line-clamp-2 min-h-10 text-[14px] leading-5 font-semibold text-[#111827] xl:min-h-[42px] xl:text-[15px] xl:leading-[21px]">
+            <h3 className="mt-1.5 line-clamp-2 min-h-10 text-[14px] leading-5 font-semibold text-[#111827] xl:min-h-[42px]">
               <Link to={`/san-pham/${product.slug}`} className="transition-colors hover:text-primary">
                 {product.name}
               </Link>
             </h3>
 
             <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span className="text-[16px] leading-6 font-bold text-primary tabular-nums xl:text-[17px]">
+              <span className="text-[16px] leading-6 font-bold text-primary tabular-nums">
                 {formatCurrency(product.salePrice)}
               </span>
               {discountPercent > 0 && (
@@ -199,7 +199,7 @@ export const ProductCard = memo(function ProductCard({
                   type="button"
                   onClick={handleAddToCart}
                   disabled={isOutOfStock}
-                  className="inline-flex h-8 shrink-0 items-center justify-center rounded-md bg-primary px-3 text-[12px] font-semibold text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 xl:h-9 xl:px-3.5"
+                  className="inline-flex h-8 shrink-0 items-center justify-center rounded-md bg-primary px-3 text-[12px] font-semibold text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {isOutOfStock ? 'Hết hàng' : 'Mua ngay'}
                 </button>
@@ -207,25 +207,25 @@ export const ProductCard = memo(function ProductCard({
             </div>
           </div>
         ) : (
-          <div className="flex flex-1 flex-col p-5">
-            <span className="line-clamp-1 text-[12px] leading-4 font-semibold tracking-[0.08em] text-[#6B7280] uppercase">
+          <div className="flex flex-1 flex-col p-5 lg:p-4">
+            <span className="line-clamp-1 text-[12px] leading-4 font-semibold tracking-[0.08em] text-[#6B7280] uppercase lg:text-[11px]">
               {categoryName ?? '3D Model'}
             </span>
 
-            <h3 className="mt-2.5 line-clamp-2 text-[18px] leading-[26px] font-bold text-[#111827]">
+            <h3 className="mt-2.5 line-clamp-2 text-[18px] leading-[26px] font-bold text-[#111827] lg:mt-2 lg:text-[17px] lg:leading-[24px]">
               <Link to={`/san-pham/${product.slug}`} className="transition-colors hover:text-primary">
                 {product.name}
               </Link>
             </h3>
 
-            <p className="mt-2.5 text-[13px] leading-[19px] text-[#6B7280]">{metaText}</p>
+            <p className="mt-2.5 text-[13px] leading-[19px] text-[#6B7280] lg:mt-2 lg:text-[12px] lg:leading-[18px]">{metaText}</p>
 
             <div className="mt-2.5 flex h-8 flex-wrap items-baseline gap-3">
-              <span className="text-[24px] leading-8 font-bold text-primary tabular-nums">
+              <span className="text-[24px] leading-8 font-bold text-primary tabular-nums lg:text-[21px] lg:leading-7">
                 {formatCurrency(product.salePrice)}
               </span>
               {discountPercent > 0 && (
-                <span className="text-[14px] leading-5 text-[#9CA3AF] line-through tabular-nums">
+                <span className="text-[14px] leading-5 text-[#9CA3AF] line-through tabular-nums lg:text-[13px]">
                   {formatCurrency(product.originalPrice)}
                 </span>
               )}
@@ -236,7 +236,7 @@ export const ProductCard = memo(function ProductCard({
                 type="button"
                 onClick={handleAddToCart}
                 disabled={isOutOfStock}
-                className="mt-2.5 inline-flex h-12 w-full items-center justify-center rounded-lg bg-primary text-[14px] font-semibold text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="mt-2.5 inline-flex h-12 w-full items-center justify-center rounded-lg bg-primary text-[14px] font-semibold text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 lg:h-10 lg:text-[13px]"
               >
                 {isOutOfStock ? 'Hết hàng' : 'Thêm vào giỏ hàng'}
               </button>

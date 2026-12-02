@@ -21,11 +21,11 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
   const shown = categories.slice(0, 3)
 
   return (
-    <section className="pb-14 lg:pb-16">
-      <div className="mx-auto max-w-[1520px] px-4 sm:px-6 lg:px-10">
-        <div className="mb-7 flex items-end justify-between gap-6">
+    <section className="pb-14">
+      <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
+        <div className="mb-7 flex items-end justify-between gap-6 lg:mb-6">
           <div>
-            <h2 className="text-[24px] font-extrabold tracking-tight text-[#111827] lg:text-[30px]">
+            <h2 className="text-[24px] font-extrabold tracking-tight text-[#111827] lg:text-[27px]">
               Khám phá theo chủ đề
             </h2>
             <p className="mt-1 text-[13px] text-gray-500">
@@ -41,7 +41,7 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
           {shown.map((category) => (
             <CategoryCard key={category._id} category={category} />
           ))}

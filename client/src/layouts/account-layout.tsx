@@ -151,7 +151,7 @@ export function AccountLayout() {
   const meta = currentRoute(pathname)
 
   return (
-    <div className="mx-auto w-full max-w-[1520px] px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+    <div className="mx-auto w-full max-w-[1360px] px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
       {/* Breadcrumb — inline per the Figma account frames (no grey band) */}
       <nav
         aria-label="Đường dẫn trang"

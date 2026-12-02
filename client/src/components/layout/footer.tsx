@@ -69,7 +69,7 @@ export function Footer() {
 
   return (
     <footer className="bg-[#111827] text-gray-300">
-      <div className="mx-auto max-w-[1440px] px-6 pt-12 pb-8 lg:px-10 lg:pt-14">
+      <div className="mx-auto max-w-[1360px] px-6 pt-12 pb-8 lg:px-10 lg:pt-12">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-[1fr_auto] lg:gap-24">
           {/* Brand block */}
           <div className="max-w-sm space-y-4">
@@ -165,7 +165,7 @@ export function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-5 text-[11px] text-gray-500 md:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-5 text-[11px] text-gray-500 md:flex-row lg:mt-8 lg:pt-4">
           <p className="text-center md:text-left">
             © {new Date().getFullYear()} 3D RUBY. Tất cả các quyền được bảo lưu.
           </p>

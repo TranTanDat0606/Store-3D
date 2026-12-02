@@ -11,9 +11,9 @@ import { ArrowRight, Clock, LifeBuoy, MessageSquare, Package, ShieldCheck } from
  */
 export function ContactSection() {
   return (
-    <section className="pb-16 lg:pb-20" aria-labelledby="home-contact-title">
-      <div className="mx-auto max-w-[1520px] px-4 sm:px-6 lg:px-10">
-        <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#0B0D12] px-6 py-10 text-white sm:px-10 lg:flex lg:items-center lg:justify-between lg:gap-12 lg:px-14 lg:py-12">
+    <section className="pb-16" aria-labelledby="home-contact-title">
+      <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
+        <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#0B0D12] px-6 py-10 text-white sm:px-10 lg:flex lg:items-center lg:justify-between lg:gap-12 lg:px-12 lg:py-10">
           <div className="max-w-xl">
             <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/15 px-3 py-1 text-[12px] font-semibold text-primary">
               <LifeBuoy className="size-3.5" aria-hidden />
@@ -21,7 +21,7 @@ export function ContactSection() {
             </span>
             <h2
               id="home-contact-title"
-              className="mt-4 text-[26px] leading-9 font-extrabold tracking-tight sm:text-[32px] sm:leading-[42px]"
+              className="mt-4 text-[26px] leading-9 font-extrabold tracking-tight sm:text-[32px] sm:leading-[42px] lg:text-[29px] lg:leading-[38px]"
             >
               Cần tư vấn mô hình hoặc hỗ trợ đơn hàng?
             </h2>

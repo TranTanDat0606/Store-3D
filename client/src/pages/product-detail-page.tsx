@@ -119,7 +119,7 @@ export default function ProductDetailPage() {
     return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         {/* Desktop skeleton */}
-        <div className="hidden gap-8 lg:grid lg:grid-cols-5">
+        <div className="hidden gap-8 lg:grid lg:grid-cols-5 lg:gap-7">
           <div className="lg:col-span-3">
             <div className="bg-muted aspect-square animate-pulse rounded-2xl" />
             <div className="mt-4 flex gap-2">
@@ -208,7 +208,7 @@ export default function ProductDetailPage() {
 
   // pb-32 (mobile): tránh sticky buy bar che nội dung/foot — per mobile-pdp screen
   return (
-    <div className="mx-auto max-w-[1520px] px-4 pt-8 pb-32 sm:px-6 lg:px-10 lg:pb-6">
+    <div className="mx-auto max-w-[1360px] px-4 pt-8 pb-32 sm:px-6 lg:px-10 lg:pb-6">
       <Breadcrumb
         className="mb-6"
         items={[
@@ -219,7 +219,7 @@ export default function ProductDetailPage() {
         ]}
       />
 
-      <div className="gap-8 lg:grid lg:grid-cols-5">
+      <div className="gap-8 lg:grid lg:grid-cols-5 lg:gap-7">
         {/* Desktop gallery — hidden on mobile */}
         <div className="hidden lg:block lg:col-span-3">
           <ProductGallery product={product} />
@@ -264,7 +264,7 @@ export default function ProductDetailPage() {
         <section className="mt-16">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="text-[24px] leading-8 font-bold text-[#111827] sm:text-[28px]">
+              <h2 className="text-[24px] leading-8 font-bold text-[#111827] sm:text-[28px] lg:text-[26px]">
                 Có thể bạn cũng thích
               </h2>
               <p className="mt-1 text-[14px] leading-6 text-[#6B7280]">

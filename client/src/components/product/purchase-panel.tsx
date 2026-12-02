@@ -66,7 +66,7 @@ export function PurchasePanel({ product, purchaseState, variant = 'desktop' }: P
       <h1
         className={cn(
           'mt-3 font-bold text-[#111827]',
-          isMobile ? 'text-[24px] leading-8' : 'text-[30px] leading-[38px]',
+          isMobile ? 'text-[24px] leading-8' : 'text-[27px] leading-[34px]',
         )}
       >
         {product.name}
@@ -95,7 +95,7 @@ export function PurchasePanel({ product, purchaseState, variant = 'desktop' }: P
       )}
 
       {product.description && (
-        <p className="mt-4 line-clamp-4 text-[14px] leading-6 text-[#4B5563]">{product.description}</p>
+        <p className="mt-4 line-clamp-4 text-[14px] leading-6 text-[#4B5563] lg:text-[13px] lg:leading-[22px]">{product.description}</p>
       )}
 
       {/* Price */}
@@ -103,7 +103,7 @@ export function PurchasePanel({ product, purchaseState, variant = 'desktop' }: P
         <span
           className={cn(
             'font-bold text-[#111827] tabular-nums',
-            isMobile ? 'text-[24px] leading-8' : 'text-[28px] leading-9',
+            isMobile ? 'text-[24px] leading-8' : 'text-[25px] leading-8',
           )}
         >
           {formatCurrency(displayPrice)}
@@ -169,7 +169,7 @@ export function PurchasePanel({ product, purchaseState, variant = 'desktop' }: P
         <div className="mt-6 space-y-3">
           <Button
             size="lg"
-            className="h-12 w-full rounded-lg text-[15px] font-semibold"
+            className="h-12 w-full rounded-lg text-[15px] font-semibold lg:h-11 lg:text-[14px]"
             onClick={handleBuyNow}
             disabled={isOutOfStock}
           >
@@ -179,7 +179,7 @@ export function PurchasePanel({ product, purchaseState, variant = 'desktop' }: P
           <Button
             size="lg"
             variant="outline"
-            className="h-12 w-full rounded-lg border-[#E5E7EB] text-[15px] font-semibold"
+            className="h-12 w-full rounded-lg border-[#E5E7EB] text-[15px] font-semibold lg:h-11 lg:text-[14px]"
             onClick={handleAddToCart}
             disabled={isOutOfStock}
           >

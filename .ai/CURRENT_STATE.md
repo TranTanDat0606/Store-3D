@@ -1,10 +1,18 @@
 # Store3D — Current State
 
-> Last updated: 2026-12-01
+> Last updated: 2026-12-02
 
 ## Current Project Status
 
 **Stable and working.** Full rebranding to **3D RUBY** completed on branch `dev`. Mecha Premium Dark Industrial identity (Ruby Red `#C8102E`, Obsidian Black `#0B0D12`, Metallic Silver `#E5E7EB`, Accent Red `#E53950`).
+
+## DESKTOP DENSITY PASS — 100% ≈ PREVIOUS 90% (2026-12-02, uncommitted on `redesign/figma-full`)
+
+- **Goal:** make the desktop/PC UI at 100% browser zoom feel like the old 90%-zoom view, without `zoom`/`transform: scale`, without touching tablet/mobile, business logic, assets, colours or fonts.
+- **Shared container:** `max-w-[1520px]` and `max-w-[1440px]` → `max-w-[1360px]` across 13 files (all home sections, navbar ×2, footer, account layout, auth shell/register, PLP, PDP). 0 old containers remain. Only binds at viewports > ~1440.
+- **Desktop-only sizing (all `lg:`/`xl:` scoped so <1024 stays byte-identical):** navbar 69→63px, logo 42→38px, nav link 15→14px, search 330→300px / h-10→h-9; hero min-h 340→310, h1 44→40px; section H2 30→27px, section `lg:mb` 28→24px, `lg:pb` 64→56px, `lg:gap` 24→20px; featured news title 23→21px, row thumb 128→112px, row title 15→14px; contact band `lg:px/py` 56/48→48/40, heading 32→29px; footer `lg:pt` 56→48px, bottom bar `lg:mt/pt` 40/20→32/16px; default product card `lg:p` 20→16px, title 18→17px, meta 13→12px, price 24→21px, CTA h-12→h-10; tile card `lg:p` 14→12px; PLP `lg:py` 40→36px, h1 34→31px, search/submit h-12→h-11, sidebar 240→220px, `lg:gap` 32→28px; PDP h1 30→27px, price 28→25px, description 14→13px, CTA h-12→h-11, `lg:gap` 32→28px; auth poster column 606→560px (aspect kept 0.739→0.737), `lg:gap` 48→40px; login/register h1 34→31px; admin aside 260→248px, header 72→64px (`lg` only).
+- **Measured before → after at 1920/1600 (identical):** container 1520→1360, header 70→64, logo 40→38, nav 15→14px, H2 30→27px, card 342×563→305×503, card title 18→17px, price 24→21px, featured news img 708→628, footer 297→277, docH 4948→4491. These match the physical size of the old 90%-zoom render (container 1368, card ~308, card height ~507).
+- **Verification:** client `npm run build` clean; `npm run lint` 0 errors (pre-existing warnings only); server `npm run build` clean; `npm test` **106/106 pass**. Browser at exact CSS viewports 1920×1080 / 1600×900 / 1440×900 / 1366×768 on home, PLP, PDP, news, contact, login, register and `/admin` + `/admin/san-pham` + `/admin/don-hang`: 0 horizontal overflow, 0 elements past the viewport, 0 broken images, only the expected anonymous `401 /auth/me`. Tablet 834 and mobile 585: header 70, logo 36, H2 24px, card title 18px, price 24px, CTA 32px, PLP h1 34/28px, search 48px — unchanged from the pre-pass values.
 
 ## CONTACT PAGE + SUPPORT INBOX + HOME ORDER (2026-11-30, uncommitted on `redesign/figma-full`)
 

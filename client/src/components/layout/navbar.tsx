@@ -201,7 +201,7 @@ export function Navbar() {
   }, [mobileOpen])
 
   const desktopLinkClass = (active: boolean) =>
-    `relative text-[15px] transition-colors duration-200 ${
+    `relative text-[14px] transition-colors duration-200 ${
       active ? 'font-semibold text-foreground' : 'font-medium text-foreground/80 hover:text-foreground'
     }`
 
@@ -213,7 +213,7 @@ export function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-40 w-full border-b border-border bg-background">
-        <div className="mx-auto flex h-[69px] max-w-[1520px] items-center gap-3 px-4 sm:px-6 lg:px-10">
+        <div className="mx-auto flex h-[69px] max-w-[1360px] items-center gap-3 px-4 sm:px-6 lg:h-[63px] lg:px-10">
           <Button
             variant="ghost"
             size="icon"
@@ -227,11 +227,11 @@ export function Navbar() {
           </Button>
 
           <Link to="/" className="flex shrink-0 items-center" aria-label="3D RUBY — Trang chủ">
-            <Logo variant="mark" alt="3D RUBY" className="h-9 lg:h-[42px]" />
+            <Logo variant="mark" alt="3D RUBY" className="h-9 lg:h-[38px]" />
           </Link>
 
           {/* Desktop navigation — matches the Figma header (home / responsive frames) */}
-          <nav className="ml-4 hidden items-center gap-7 lg:flex xl:ml-10 xl:gap-9">
+          <nav className="ml-4 hidden items-center gap-6 lg:flex xl:ml-8 xl:gap-7">
             <Link to="/" className={desktopLinkClass(isActive('/', true))}>
               Trang chủ
             </Link>
@@ -253,7 +253,7 @@ export function Navbar() {
           </nav>
 
           {/* Inline search — visible on desktop per Figma, icon-only on mobile */}
-          <form onSubmit={submitSearch} className="relative ml-auto hidden w-[190px] lg:block xl:w-[330px]">
+          <form onSubmit={submitSearch} className="relative ml-auto hidden w-[180px] lg:block xl:w-[300px]">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               ref={desktopSearchRef}
@@ -261,7 +261,7 @@ export function Navbar() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm mô hình, chủ đề…"
               aria-label="Tìm kiếm sản phẩm"
-              className="h-10 rounded-lg border-transparent bg-secondary pr-3 pl-10 text-[13px] focus-visible:border-border"
+              className="h-9 rounded-lg border-transparent bg-secondary pr-3 pl-10 text-[13px] focus-visible:border-border"
               onFocus={() => setShowSuggestions(true)}
               onBlur={() => setTimeout(() => { setShowSuggestions(false); setSearchResults([]) }, 200)}
             />
@@ -436,7 +436,7 @@ export function Navbar() {
         {/* Desktop search panel (icon-only header matches Figma; search stays functional) */}
         {searchOpen && (
           <div className="absolute inset-x-0 top-full border-b border-border bg-background shadow-lg">
-            <div className="mx-auto max-w-[1520px] px-4 py-4 sm:px-6 lg:px-10">
+            <div className="mx-auto max-w-[1360px] px-4 py-4 sm:px-6 lg:px-10">
               <form onSubmit={submitSearch} className="relative mx-auto max-w-2xl">
                 <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input

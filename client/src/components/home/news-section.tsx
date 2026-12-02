@@ -23,13 +23,13 @@ export function NewsSection({ articles }: NewsSectionProps) {
   const smallArticles = rest.slice(0, 4)
 
   return (
-    <section className="pb-16 lg:pb-20" aria-labelledby="home-news-title">
-      <div className="mx-auto max-w-[1520px] px-4 sm:px-6 lg:px-10">
-        <div className="mb-7 flex items-end justify-between gap-6">
+    <section className="pb-16" aria-labelledby="home-news-title">
+      <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
+        <div className="mb-7 flex items-end justify-between gap-6 lg:mb-6">
           <div>
             <h2
               id="home-news-title"
-              className="text-[24px] font-extrabold tracking-tight text-[#111827] lg:text-[30px]"
+              className="text-[24px] font-extrabold tracking-tight text-[#111827] lg:text-[27px]"
             >
               Tin tức
             </h2>
@@ -105,7 +105,7 @@ function FeaturedArticle({ article }: { article: News }) {
           </span>
         </div>
 
-        <h3 className="mt-2 line-clamp-2 text-[20px] leading-snug font-bold text-[#111827] lg:text-[23px]">
+        <h3 className="mt-2 line-clamp-2 text-[20px] leading-snug font-bold text-[#111827] lg:text-[21px]">
           <Link to={`/tin-tuc/${article.slug}`} className="transition-colors hover:text-primary">
             {article.title}
           </Link>
@@ -128,7 +128,7 @@ function NewsRow({ article }: { article: News }) {
     <article className="group flex flex-1 items-center gap-4 rounded-xl border border-[#E5E7EB] bg-white p-3 transition-shadow duration-300 hover:shadow-[0_10px_30px_rgba(17,24,39,0.08)]">
       <Link
         to={`/tin-tuc/${article.slug}`}
-        className="relative block aspect-square w-24 shrink-0 overflow-hidden rounded-lg bg-[#F4F5F7] sm:w-32"
+        className="relative block aspect-square w-24 shrink-0 overflow-hidden rounded-lg bg-[#F4F5F7] sm:w-32 lg:w-28"
         aria-label={article.title}
         tabIndex={-1}
       >
@@ -154,7 +154,7 @@ function NewsRow({ article }: { article: News }) {
         <span className="line-clamp-1 text-[10px] font-semibold tracking-[0.12em] text-primary uppercase">
           {article.category || 'Tin tức'}
         </span>
-        <h3 className="mt-1 line-clamp-2 text-[14px] leading-snug font-bold text-[#111827] sm:text-[15px]">
+        <h3 className="mt-1 line-clamp-2 text-[14px] leading-snug font-bold text-[#111827] sm:text-[15px] lg:text-[14px]">
           <Link to={`/tin-tuc/${article.slug}`} className="transition-colors hover:text-primary">
             {article.title}
           </Link>

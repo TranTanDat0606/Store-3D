@@ -41,13 +41,13 @@ export function ProductsSection() {
   useEffect(() => load(), [load])
 
   return (
-    <section className="pb-14 lg:pb-16" aria-labelledby="home-products-title">
-      <div className="mx-auto max-w-[1520px] px-4 sm:px-6 lg:px-10">
-        <div className="mb-7 flex items-end justify-between gap-6">
+    <section className="pb-14" aria-labelledby="home-products-title">
+      <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
+        <div className="mb-7 flex items-end justify-between gap-6 lg:mb-6">
           <div>
             <h2
               id="home-products-title"
-              className="text-[24px] font-extrabold tracking-tight text-[#111827] lg:text-[30px]"
+              className="text-[24px] font-extrabold tracking-tight text-[#111827] lg:text-[27px]"
             >
               Sản phẩm
             </h2>
@@ -88,7 +88,7 @@ export function ProductsSection() {
             description="Hiện chưa có sản phẩm nào để hiển thị. Vui lòng quay lại sau nhé."
           />
         ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 lg:gap-6">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 lg:gap-5">
             {products.map((product, i) => (
               <ProductCard key={product._id} product={product} index={i} />
             ))}

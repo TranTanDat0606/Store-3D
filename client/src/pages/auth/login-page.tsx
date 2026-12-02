@@ -78,7 +78,7 @@ export default function LoginPage() {
       <p className="text-primary text-[12px] leading-4 font-semibold tracking-[0.12em] uppercase">
         Tài khoản của bạn
       </p>
-      <h1 className="mt-3 text-[30px] leading-[38px] font-bold text-[#111827] sm:text-[34px] sm:leading-[42px]">
+      <h1 className="mt-3 text-[30px] leading-[38px] font-bold text-[#111827] sm:text-[34px] sm:leading-[42px] lg:text-[31px] lg:leading-[38px]">
         Chào mừng trở lại
       </h1>
       <p className="mt-3 text-[14px] leading-6 text-[#6B7280]">

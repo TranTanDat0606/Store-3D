@@ -10,8 +10,8 @@ import { ArrowRight } from 'lucide-react'
  */
 export function HeroSection() {
   return (
-    <section className="pt-4 pb-8 lg:pt-5">
-      <div className="mx-auto max-w-[1520px] px-4 sm:px-6 lg:px-10">
+    <section className="pt-4 pb-8 lg:pt-5 lg:pb-7">
+      <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
         <div className="relative isolate overflow-hidden rounded-xl bg-[#0A0A0C] sm:rounded-2xl">
         {/* Mecha artwork — right side, faded into the dark plate */}
         <div
@@ -32,7 +32,7 @@ export function HeroSection() {
           className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0A0A0C] via-[#0A0A0C]/85 to-transparent"
         />
 
-        <div className="relative z-10 flex min-h-[300px] flex-col justify-center px-6 py-9 sm:min-h-[320px] sm:px-10 lg:min-h-[340px] lg:px-16">
+        <div className="relative z-10 flex min-h-[300px] flex-col justify-center px-6 py-9 sm:min-h-[320px] sm:px-10 lg:min-h-[310px] lg:px-14">
           <img
             src="/assets/brand/ruby-logo.png"
             alt="3D RUBY"
@@ -47,7 +47,7 @@ export function HeroSection() {
             <span className="h-px flex-1 bg-white/25" aria-hidden="true" />
           </div>
 
-          <h1 className="mt-5 text-2xl leading-[1.15] font-black tracking-tight text-white uppercase italic sm:text-4xl lg:text-[44px]">
+          <h1 className="mt-5 text-2xl leading-[1.15] font-black tracking-tight text-white uppercase italic sm:text-4xl lg:text-[40px]">
             Thế giới mô hình 3D
             <br />
             <span className="text-primary">Trong tầm tay bạn</span>

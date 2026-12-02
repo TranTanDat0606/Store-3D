@@ -475,7 +475,7 @@ export default function ProductListPage() {
   } - ${maxPrice ? formatCurrency(Number(maxPrice)) : 'Không giới hạn'}`
 
   return (
-    <div className="mx-auto max-w-[1520px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+    <div className="mx-auto max-w-[1360px] px-4 py-8 sm:px-6 lg:px-10 lg:py-9">
       {/* Breadcrumb — frame `47:29851` */}
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-[13px] leading-5">
         <Link to="/" className="text-[#6B7280] transition-colors hover:text-primary">
@@ -492,7 +492,7 @@ export default function ProductListPage() {
       </nav>
 
       <div className="mt-3">
-        <h1 className="text-[28px] leading-9 font-bold text-[#111827] sm:text-[34px] sm:leading-[42px]">
+        <h1 className="text-[28px] leading-9 font-bold text-[#111827] sm:text-[34px] sm:leading-[42px] lg:text-[31px] lg:leading-[38px]">
           {/* Plan 3 T5 — search heading verbatim per plp-search-states l.179–182;
               Plan 3 T3: `featured` = cờ admin-curated (không phải đơn hàng thật) →
               không được ghi nhãn "bán chạy"; best-selling mới là bán chạy. */}
@@ -537,7 +537,7 @@ export default function ProductListPage() {
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Tìm tên sản phẩm, chủ đề hoặc mã sản phẩm"
               aria-label="Tìm tên sản phẩm, chủ đề hoặc mã sản phẩm"
-              className="h-12 rounded-lg border-[#E5E7EB] bg-white pr-10 pl-11 text-[14px]"
+              className="h-12 rounded-lg border-[#E5E7EB] bg-white pr-10 pl-11 text-[14px] lg:h-11"
             />
             {searchInput && (
               <div className="absolute top-1/2 right-3 -translate-y-1/2">
@@ -558,13 +558,13 @@ export default function ProductListPage() {
 
         <button
           type="submit"
-          className="h-12 shrink-0 rounded-lg bg-primary px-8 text-[14px] font-semibold text-white transition-colors hover:bg-primary/90"
+          className="h-12 shrink-0 rounded-lg bg-primary px-8 text-[14px] font-semibold text-white transition-colors hover:bg-primary/90 lg:h-11"
         >
           Tìm kiếm
         </button>
       </form>
 
-      <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <div className="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-7">
         {/* Sidebar — frame `47:29851`: sticky white filter panel. */}
         <aside className="hidden lg:sticky lg:top-24 lg:block">
           <div className="space-y-5 rounded-xl border border-[#E5E7EB] bg-white p-5">
