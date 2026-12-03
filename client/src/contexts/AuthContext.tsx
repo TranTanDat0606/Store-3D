@@ -7,6 +7,8 @@ import {
   useReducer,
   type ReactNode,
 } from 'react'
+import axios from 'axios'
+import { toast } from 'sonner'
 import { authApi, type LoginPayload, type RegisterPayload } from '@/services/authApi'
 import type { User } from '@/types'
 
@@ -75,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const user = await authApi.login(data)
       dispatch({ type: 'AUTH_SUCCESS', payload: user })
+      toast.success('Đăng nhập thành công! Chào mừng bạn quay trở lại.')
     } catch (error) {
       dispatch({ type: 'AUTH_ERROR' })
       throw error
@@ -95,9 +98,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     try {
       await authApi.logout()
-    } finally {
-      dispatch({ type: 'AUTH_LOGOUT' })
+    } catch (error) {
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined
+      // 401 means the cookie is already gone — the user is effectively signed out.
+      if (status !== 401) {
+        toast.error('Đăng xuất thất bại. Vui lòng kiểm tra kết nối và thử lại.')
+        throw error
+      }
     }
+    dispatch({ type: 'AUTH_LOGOUT' })
+    toast.success('Đăng xuất thành công! Hẹn gặp lại bạn.')
   }, [])
 
   const updateUser = useCallback((user: User) => {

@@ -8,6 +8,9 @@ const router = Router();
 
 router.use(requireAuth);
 
+// Every completed order still holding an unused play (drives the global invite).
+router.get('/pending-plays', rewardController.listPendingPlays);
+
 // Entry-point state for a completed order (eligible / playing / already played).
 router.get('/orders/:orderId/game', rewardController.getOrderGame);
 

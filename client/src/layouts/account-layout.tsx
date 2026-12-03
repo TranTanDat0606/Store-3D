@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Headset,
   Heart,
@@ -115,8 +115,18 @@ export function AccountLayout() {
   const { products: wishlist } = useWishlist()
   const { settings } = usePublicSettings()
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const [ordersCount, setOrdersCount] = useState<number | null>(null)
   const [couponsCount, setCouponsCount] = useState<number | null>(null)
+
+  const handleLogout = async () => {
+    try {
+      await logout()
+      navigate('/')
+    } catch {
+      // The context already surfaced the failure; stay on the current page.
+    }
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -242,7 +252,7 @@ export function AccountLayout() {
             <div className="mt-2 border-t border-[#E5E7EB] pt-2">
               <button
                 type="button"
-                onClick={() => void logout()}
+                onClick={() => void handleLogout()}
                 className="text-primary hover:bg-primary/10 flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] leading-5 font-medium transition-colors"
               >
                 <LogOut className="size-[18px]" />

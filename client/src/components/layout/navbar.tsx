@@ -12,11 +12,13 @@ import {
   Box,
   Newspaper,
   Phone,
+  Gift,
 } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCart } from '@/contexts/CartContext'
 import { useWishlist } from '@/contexts/WishlistContext'
+import { useMiniGame } from '@/contexts/MiniGameContext'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -87,6 +89,7 @@ export function Navbar() {
   const { user, isAuthenticated, logout } = useAuth()
   const { totalItems, openCart } = useCart()
   const { products: wishlist } = useWishlist()
+  const { count: pendingPlays, openInvite } = useMiniGame()
   const navigate = useNavigate()
   const { pathname, state: locationState } = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -170,8 +173,12 @@ export function Navbar() {
   }
 
   const handleLogout = async () => {
-    await logout()
-    navigate('/')
+    try {
+      await logout()
+      navigate('/')
+    } catch {
+      // The context already surfaced the failure; stay on the current page.
+    }
   }
 
   const closeMobile = () => setMobileOpen(false)
@@ -294,6 +301,22 @@ export function Navbar() {
             >
               <Search className="size-5" />
             </Button>
+
+            {isAuthenticated && pendingPlays > 0 && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-primary hover:bg-primary/10 relative min-h-11 min-w-11"
+                aria-label={`Bạn có ${pendingPlays} lượt chơi mini-game đang chờ`}
+                title={`${pendingPlays} lượt chơi mini-game đang chờ`}
+                onClick={openInvite}
+              >
+                <Gift className="size-5" />
+                <span className="bg-primary text-primary-foreground absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold">
+                  {pendingPlays > 9 ? '9+' : pendingPlays}
+                </span>
+              </Button>
+            )}
 
             {isAuthenticated && user ? (
               <DropdownMenu>

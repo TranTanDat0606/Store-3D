@@ -111,6 +111,13 @@ export async function ensureMiniGameCatalogue(): Promise<void> {
       );
     }
   }
+
+  // Retire the replaced game without deleting it: old sessions and their
+  // statistics still reference the document, but it can no longer be assigned.
+  await MiniGame.updateOne(
+    { key: 'quick-reaction', assignable: true },
+    { $set: { assignable: false, statusNote: 'Đã thay bằng Đào kho báu' } },
+  );
 }
 
 /**

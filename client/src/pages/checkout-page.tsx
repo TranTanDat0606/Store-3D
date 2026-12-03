@@ -74,6 +74,25 @@ function formatAddress(addr: Address): string {
   return [addr.street, addr.ward, addr.district, addr.province].filter(Boolean).join(', ')
 }
 
+/**
+ * Base address plus the optional delivery note. The order stores one address
+ * string, so the note must travel with it to reach the shipper.
+ */
+function formatAddressFull(addr: Address): string {
+  return [formatAddress(addr), addr.detail?.trim()].filter(Boolean).join(' — ')
+}
+
+/**
+ * Single source of truth for the simplified address field. Trims first so a
+ * whitespace-only value is "empty", not "5 characters".
+ */
+function validateAddressLine(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return 'Vui lòng nhập địa chỉ nhận hàng'
+  if (trimmed.length < 5) return 'Địa chỉ nhận hàng phải có ít nhất 5 ký tự'
+  return null
+}
+
 export default function CheckoutPage() {
   useDocumentTitle('Thanh toán')
   const { items, subtotal, clearCart, updateQuantity, removeItem, openCart } = useCart()
@@ -103,13 +122,11 @@ export default function CheckoutPage() {
   const [addressDropdownOpen, setAddressDropdownOpen] = useState(false)
   const [addressEditOpen, setAddressEditOpen] = useState(false)
   const [addressEditTarget, setAddressEditTarget] = useState<{ type: 'user' | 'address'; id?: string } | null>(null)
-  const [addressEditLabel, setAddressEditLabel] = useState('')
   const [addressEditValue, setAddressEditValue] = useState('')
-  const [addressEditProvince, setAddressEditProvince] = useState('')
-  const [addressEditDistrict, setAddressEditDistrict] = useState('')
-  const [addressEditWard, setAddressEditWard] = useState('')
+  const [addressEditDetail, setAddressEditDetail] = useState('')
   const [addressEditIsDefault, setAddressEditIsDefault] = useState(false)
   const [addressEditError, setAddressEditError] = useState('')
+  const [addressFieldError, setAddressFieldError] = useState('')
   const [addressEditSubmitting, setAddressEditSubmitting] = useState(false)
 
   const form = useForm<CheckoutValues>({
@@ -156,7 +173,7 @@ export default function CheckoutPage() {
         setSelectedAddressId(defaultAddr._id)
         form.setValue('name', defaultAddr.recipientName, { shouldValidate: true })
         form.setValue('phone', defaultAddr.phone, { shouldValidate: true })
-        form.setValue('address', formatAddress(defaultAddr), { shouldValidate: true })
+        form.setValue('address', formatAddressFull(defaultAddr), { shouldValidate: true })
       } else {
         setSelectedAddressId(null)
         form.setValue('name', user?.fullname ?? '', { shouldValidate: true })
@@ -206,7 +223,7 @@ export default function CheckoutPage() {
     setSelectedAddressId(addr._id)
     form.setValue('name', addr.recipientName)
     form.setValue('phone', addr.phone)
-    form.setValue('address', formatAddress(addr))
+    form.setValue('address', formatAddressFull(addr))
     setAddressDropdownOpen(false)
   }
 
@@ -281,23 +298,29 @@ export default function CheckoutPage() {
   const handleAddressSubmit = async () => {
     setAddressEditError('')
     const trimmed = addressEditValue.trim()
-    if (!trimmed || trimmed.length < 5) {
-      setAddressEditError('Địa chỉ tối thiểu 5 ký tự')
+    const fieldError = validateAddressLine(addressEditValue)
+    if (fieldError) {
+      setAddressFieldError(fieldError)
       return
     }
-    // Mirror server rules (server/src/routes/address.ts addressSchema): province & ward min(1) required, district optional.
+    setAddressFieldError('')
+
+    const detail = addressEditDetail.trim()
     const isAddressRecordMode = addressEditTarget?.type === 'address'
-    const province = addressEditProvince.trim()
-    const ward = addressEditWard.trim()
-    const district = addressEditDistrict.trim()
-    if (isAddressRecordMode && !province) {
-      setAddressEditError('Tỉnh/Thành phố là bắt buộc')
+    // The simplified form has no name/phone inputs: reuse what the checkout
+    // form already holds (required before ordering), then the profile.
+    const recipientName = (form.getValues('name') || user?.fullname || '').trim()
+    const phone = (form.getValues('phone') || user?.phone || '').trim()
+
+    if (isAddressRecordMode && !recipientName) {
+      setAddressEditError('Vui lòng nhập họ tên người nhận ở trang thanh toán trước khi lưu địa chỉ.')
       return
     }
-    if (isAddressRecordMode && !ward) {
-      setAddressEditError('Phường/Xã là bắt buộc')
+    if (isAddressRecordMode && !phone) {
+      setAddressEditError('Vui lòng nhập số điện thoại nhận hàng ở trang thanh toán trước khi lưu địa chỉ.')
       return
     }
+
     setAddressEditSubmitting(true)
     try {
       if (addressEditTarget?.type === 'user') {
@@ -305,33 +328,42 @@ export default function CheckoutPage() {
         updateUser(updated)
         toast.success('Cập nhật địa chỉ thành công')
       } else if (addressEditTarget?.type === 'address' && addressEditTarget.id) {
-        await addressApi.update(addressEditTarget.id, {
-          label: addressEditLabel.trim(),
-          recipientName: user?.fullname ?? '',
-          phone: user?.phone ?? '',
-          province,
-          district,
-          ward,
-          street: trimmed,
-          isDefault: addressEditIsDefault,
-        })
+        const current = addresses.find((a) => a._id === addressEditTarget.id)
+        // Untouched legacy row: keep province/district/ward exactly as stored
+        // and only write the note/default flag. Rewriting the line flattens it.
+        const legacyUnchanged = current ? trimmed === formatAddress(current) : false
+        await addressApi.update(
+          addressEditTarget.id,
+          legacyUnchanged
+            ? { detail, isDefault: addressEditIsDefault }
+            : {
+                recipientName,
+                phone,
+                province: '',
+                district: '',
+                ward: '',
+                street: trimmed,
+                detail,
+                isDefault: addressEditIsDefault,
+              }
+        )
         toast.success('Cập nhật địa chỉ thành công')
       } else {
         const newAddr = await addressApi.create({
-          label: addressEditLabel.trim(),
-          recipientName: user?.fullname ?? '',
-          phone: user?.phone ?? '',
-          province,
-          district,
-          ward,
+          recipientName,
+          phone,
+          province: '',
+          district: '',
+          ward: '',
           street: trimmed,
+          detail,
           isDefault: addressEditIsDefault,
         })
         toast.success('Thêm địa chỉ thành công')
         setSelectedAddressId(newAddr._id)
         form.setValue('name', newAddr.recipientName)
         form.setValue('phone', newAddr.phone)
-        form.setValue('address', formatAddress(newAddr))
+        form.setValue('address', formatAddressFull(newAddr))
       }
       setAddressEditOpen(false)
       await loadAddresses()
@@ -674,6 +706,11 @@ export default function CheckoutPage() {
                                             <p className="text-muted-foreground mt-0.5 truncate text-xs">
                                               {formatAddress(addr)}
                                             </p>
+                                            {addr.detail && (
+                                              <p className="text-muted-foreground/80 mt-0.5 truncate text-[11px]">
+                                                {addr.detail}
+                                              </p>
+                                            )}
                                           </div>
                                           {selectedAddressId === addr._id && (
                                             <CircleCheck className="text-primary mt-0.5 size-4 shrink-0" />
@@ -691,17 +728,23 @@ export default function CheckoutPage() {
                                                     ? { type: 'user' }
                                                     : { type: 'address', id: addr._id }
                                                 )
-                                                setAddressEditLabel(
-                                                  isUserAddress ? '' : (addr.label ?? '')
+                                                // Show the stored address exactly as the
+                                                // dropdown renders it, so a legacy
+                                                // structured row is not silently flattened
+                                                // just by opening the dialog.
+                                                setAddressEditValue(
+                                                  isUserAddress
+                                                    ? (user?.address ?? '')
+                                                    : formatAddress(addr)
                                                 )
-                                                setAddressEditValue(addr.street)
-                                                setAddressEditProvince(addr.province)
-                                                setAddressEditDistrict(addr.district ?? '')
-                                                setAddressEditWard(addr.ward)
+                                                setAddressEditDetail(
+                                                  isUserAddress ? '' : (addr.detail ?? '')
+                                                )
                                                 setAddressEditIsDefault(
                                                   isUserAddress ? false : addr.isDefault
                                                 )
                                                 setAddressEditError('')
+                                                setAddressFieldError('')
                                                 setAddressEditOpen(true)
                                               }}
                                               className="text-muted-foreground hover:text-primary flex items-center gap-1 text-xs font-medium transition-colors"
@@ -727,13 +770,11 @@ export default function CheckoutPage() {
                                   onClick={() => {
                                     setAddressDropdownOpen(false)
                                     setAddressEditTarget({ type: 'address' })
-                                    setAddressEditLabel('')
                                     setAddressEditValue('')
-                                    setAddressEditProvince('')
-                                    setAddressEditDistrict('')
-                                    setAddressEditWard('')
+                                    setAddressEditDetail('')
                                     setAddressEditIsDefault(false)
                                     setAddressEditError('')
+                                    setAddressFieldError('')
                                     setAddressEditOpen(true)
                                   }}
                                   className="text-primary hover:bg-primary/5 flex w-full items-center gap-2 px-3 py-3 text-sm font-medium transition-colors"
@@ -812,69 +853,69 @@ export default function CheckoutPage() {
               )}
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-muted-foreground text-sm font-medium">Tên địa chỉ</label>
-                  <Input
-                    placeholder="Nhà riêng / Công ty / ..."
-                    value={addressEditLabel}
-                    onChange={(e) => setAddressEditLabel(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-muted-foreground text-sm font-medium">
-                    Địa chỉ chi tiết
+                  <label
+                    htmlFor="address-line"
+                    className="text-muted-foreground text-sm font-medium"
+                  >
+                    Địa chỉ nhận hàng <span className="text-destructive">*</span>
                   </label>
                   <Textarea
-                    placeholder="Số nhà, tên đường, toà nhà, tầng..."
+                    id="address-line"
+                    placeholder="Ví dụ: 123 Nguyễn Văn A, Bình Dương, TP.HCM"
                     value={addressEditValue}
-                    onChange={(e) => setAddressEditValue(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value
+                      setAddressEditValue(next)
+                      // Clear a stale error as soon as the value becomes valid.
+                      if (addressFieldError && !validateAddressLine(next)) {
+                        setAddressFieldError('')
+                      }
+                    }}
+                    onBlur={() => {
+                      if (addressEditValue.trim()) {
+                        setAddressFieldError(validateAddressLine(addressEditValue) ?? '')
+                      }
+                    }}
                     rows={2}
+                    aria-invalid={Boolean(addressFieldError)}
+                    aria-describedby={addressFieldError ? 'address-line-error' : undefined}
+                    className={cn(addressFieldError && 'border-destructive focus-visible:ring-destructive')}
                   />
+                  {addressFieldError && (
+                    <p id="address-line-error" role="alert" className="text-destructive text-xs">
+                      {addressFieldError}
+                    </p>
+                  )}
                 </div>
-                {addressEditTarget?.type === 'address' && (
+                {addressEditTarget?.type !== 'user' && (
                   <>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="space-y-2">
-                        <label className="text-muted-foreground text-sm font-medium">
-                          Tỉnh / Thành phố <span className="text-destructive">*</span>
-                        </label>
-                        <Input
-                          placeholder="Ví dụ: Hà Nội"
-                          value={addressEditProvince}
-                          onChange={(e) => setAddressEditProvince(e.target.value)}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-muted-foreground text-sm font-medium">
-                          Quận / Huyện
-                        </label>
-                        <Input
-                          placeholder="Ví dụ: Cầu Giấy"
-                          value={addressEditDistrict}
-                          onChange={(e) => setAddressEditDistrict(e.target.value)}
-                        />
-                      </div>
-                    </div>
                     <div className="space-y-2">
-                      <label className="text-muted-foreground text-sm font-medium">
-                        Phường / Xã <span className="text-destructive">*</span>
+                      <label
+                        htmlFor="address-detail"
+                        className="text-muted-foreground text-sm font-medium"
+                      >
+                        Mô tả chi tiết địa chỉ{' '}
+                        <span className="text-muted-foreground/70 font-normal">(không bắt buộc)</span>
                       </label>
-                      <Input
-                        placeholder="Ví dụ: Dịch Vọng"
-                        value={addressEditWard}
-                        onChange={(e) => setAddressEditWard(e.target.value)}
+                      <Textarea
+                        id="address-detail"
+                        placeholder="Ví dụ: Nhà số 5, tầng 2, hẻm bên cạnh cửa hàng..."
+                        value={addressEditDetail}
+                        onChange={(e) => setAddressEditDetail(e.target.value)}
+                        rows={2}
                       />
                     </div>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={addressEditIsDefault}
+                        onChange={(e) => setAddressEditIsDefault(e.target.checked)}
+                        className="border-border rounded"
+                      />
+                      Đặt làm địa chỉ nhận hàng mặc định
+                    </label>
                   </>
                 )}
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={addressEditIsDefault}
-                    onChange={(e) => setAddressEditIsDefault(e.target.checked)}
-                    className="border-border rounded"
-                  />
-                  Đặt làm địa chỉ nhận hàng mặc định
-                </label>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setAddressEditOpen(false)}>

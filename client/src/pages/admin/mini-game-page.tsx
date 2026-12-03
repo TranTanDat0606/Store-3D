@@ -99,6 +99,7 @@ const GAME_ILLUSTRATIONS: Record<string, string> = {
   'memory-match': '/assets/mini-games/memory-match.svg',
   'whack-a-mole': '/assets/mini-games/whack-a-mole.svg',
   'catch-gifts': '/assets/mini-games/catch-gifts.svg',
+  'treasure-hunt': '/assets/mini-games/treasure-hunt.svg',
   'quick-reaction': '/assets/mini-games/quick-reaction.svg',
 }
 

@@ -6,6 +6,7 @@ import { MemoryMatch } from './memory-match'
 import { WhackAMole } from './whack-a-mole'
 import { CatchGifts } from './catch-gifts'
 import { QuickReaction } from './quick-reaction'
+import { TreasureHunt } from './treasure-hunt'
 
 /**
  * Server game key → React component. The server decides which key is assigned;
@@ -17,6 +18,8 @@ export const GAME_COMPONENTS: Record<string, ComponentType<GameComponentProps>> 
   'memory-match': MemoryMatch,
   'whack-a-mole': WhackAMole,
   'catch-gifts': CatchGifts,
+  'treasure-hunt': TreasureHunt,
+  // Legacy sessions created before the replacement still render this game.
   'quick-reaction': QuickReaction,
 }
 

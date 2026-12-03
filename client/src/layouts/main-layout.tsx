@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { Navbar } from '@/components/layout/navbar'
 import { Footer } from '@/components/layout/footer'
 import { useCart } from '@/contexts/CartContext'
+import { MiniGameProvider } from '@/contexts/MiniGameContext'
 
 const CartDrawer = lazy(() => import('@/components/cart/cart-drawer').then(m => ({ default: m.CartDrawer })))
 const ChatLauncher = lazy(() => import('@/components/chat/chat-launcher').then(m => ({ default: m.ChatLauncher })))
@@ -30,20 +31,22 @@ export function MainLayout() {
   const isPdpRoute = /^\/san-pham\/.+/.test(pathname)
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <ScrollToTop />
-      <Navbar />
-      <main className="flex-1">
-        <Outlet />
-      </main>
-      <div className={isPdpRoute ? 'pb-20 sm:pb-24 lg:pb-0' : undefined}>
-        <Footer />
+    <MiniGameProvider>
+      <div className="flex min-h-screen flex-col">
+        <ScrollToTop />
+        <Navbar />
+        <main className="flex-1">
+          <Outlet />
+        </main>
+        <div className={isPdpRoute ? 'pb-20 sm:pb-24 lg:pb-0' : undefined}>
+          <Footer />
+        </div>
+        <Suspense fallback={null}>
+          <CartDrawer />
+          <ChatLauncher isOpen={chatOpen} onToggle={() => setChatOpen(v => !v)} cartOpen={isCartOpen} />
+          <ChatPanel isOpen={chatOpen} onClose={() => setChatOpen(false)} />
+        </Suspense>
       </div>
-      <Suspense fallback={null}>
-        <CartDrawer />
-        <ChatLauncher isOpen={chatOpen} onToggle={() => setChatOpen(v => !v)} cartOpen={isCartOpen} />
-        <ChatPanel isOpen={chatOpen} onClose={() => setChatOpen(false)} />
-      </Suspense>
-    </div>
+    </MiniGameProvider>
   )
 }

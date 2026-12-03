@@ -65,7 +65,24 @@ export interface OrderGameState {
   play: OrderGamePlay | null
 }
 
+/** One completed order that still owes the customer an unused mini-game play. */
+export interface PendingPlay {
+  orderId: string
+  orderCode: string
+  total: number
+  completedAt: string
+}
+
+export interface PendingPlays {
+  count: number
+  plays: PendingPlay[]
+}
+
 export const rewardApi = {
+  /** Read-only: never mints a session or a voucher, safe to poll. */
+  pendingPlays: () =>
+    apiClient.get<ApiResponse<PendingPlays>>('/rewards/pending-plays').then((r) => r.data.data),
+
   orderGameState: (orderId: string) =>
     apiClient
       .get<ApiResponse<OrderGameState>>(`/rewards/orders/${orderId}/game`)

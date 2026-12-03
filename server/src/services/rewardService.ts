@@ -92,6 +92,41 @@ export interface GameResultPayload {
   rewardSkipped: string | null;
 }
 
+/** One completed order still holding an unused mini-game play. */
+export interface PendingPlayPayload {
+  orderId: string;
+  orderCode: string;
+  total: number;
+  completedAt: Date;
+}
+
+export interface PendingPlaysPayload {
+  count: number;
+  plays: PendingPlayPayload[];
+}
+
+/**
+ * Pure seam: does this completed order still owe the customer a play?
+ *
+ * Entitlement is derived from the order itself (the existing single source of
+ * truth) plus the one-session-per-order rule — nothing is created or consumed
+ * by asking:
+ * - no session yet            → pending (never played);
+ * - `completed` session       → not pending (already played, voucher issued);
+ * - `expired` session         → pending (the server reuses the same document);
+ * - `active` but past expiry  → pending (same reuse rule);
+ * - `active` and unexpired    → not pending (a play is literally in progress).
+ */
+export function isPendingPlay(
+  session: { status: string; expiresAt: Date } | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  if (!session) return true;
+  if (session.status === GameSessionStatus.Completed) return false;
+  if (session.status === GameSessionStatus.Expired) return true;
+  return new Date(session.expiresAt).getTime() <= now;
+}
+
 type TierDoc = IGameRewardTier & { _id: unknown };
 
 function rollUnit(): number {
@@ -158,6 +193,40 @@ function sanitizeMeta(meta: Record<string, number> | undefined): Record<string, 
 }
 
 class RewardService {
+  /**
+   * Every completed order of this user that still owes a mini-game play.
+   *
+   * Read-only: it never creates a session, never draws a reward tier and never
+   * touches a voucher, so polling cannot mint plays. The answer is derived from
+   * the orders + their existing sessions, which keeps the order as the single
+   * entitlement record (no second store to drift out of sync).
+   */
+  async listPendingPlays(userId: string): Promise<PendingPlaysPayload> {
+    const orders = await Order.find({ user: userId, status: OrderStatus.Completed })
+      .select('_id total updatedAt')
+      .sort({ updatedAt: -1 })
+      .lean();
+
+    if (orders.length === 0) return { count: 0, plays: [] };
+
+    const sessions = await GameSession.find({ order: { $in: orders.map((order) => order._id) } })
+      .select('order status expiresAt')
+      .lean();
+    const byOrder = new Map(sessions.map((session) => [String(session.order), session]));
+    const now = Date.now();
+
+    const plays: PendingPlayPayload[] = orders
+      .filter((order) => isPendingPlay(byOrder.get(String(order._id)) ?? null, now))
+      .map((order) => ({
+        orderId: String(order._id),
+        orderCode: `#${String(order._id).slice(-8).toUpperCase()}`,
+        total: order.total ?? 0,
+        completedAt: order.updatedAt,
+      }));
+
+    return { count: plays.length, plays };
+  }
+
   /**
    * Current play state of one order (drives the customer entry point).
    *

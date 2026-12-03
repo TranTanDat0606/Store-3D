@@ -23,6 +23,8 @@ export interface Address {
   district?: string
   ward: string
   street: string
+  /** Optional delivery note collected by the simplified address form. */
+  detail?: string
   isDefault: boolean
   createdAt: string
   updatedAt: string
@@ -32,10 +34,11 @@ export interface CreateAddressPayload {
   label?: string
   recipientName: string
   phone: string
-  province: string
+  province?: string
   district?: string
-  ward: string
+  ward?: string
   street: string
+  detail?: string
   isDefault?: boolean
 }
 

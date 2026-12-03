@@ -15,6 +15,11 @@ export function rewardMessage(result: { reward: { type: string; value: number } 
 }
 
 export const rewardController = {
+  listPendingPlays: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const result = await rewardService.listPendingPlays(req.user!._id);
+    return successResponse(res, result);
+  }),
+
   getOrderGame: asyncHandler(async (req: AuthRequest, res: Response) => {
     const result = await rewardService.getOrderGame(req.user!._id, req.params.orderId);
     return successResponse(res, result);

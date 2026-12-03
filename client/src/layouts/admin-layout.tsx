@@ -80,8 +80,12 @@ function SidebarBody({ supportCount, onNavigate }: { supportCount: number; onNav
   const navigate = useNavigate()
 
   const handleLogout = async () => {
-    await logout()
-    navigate('/')
+    try {
+      await logout()
+      navigate('/')
+    } catch {
+      // The context already surfaced the failure; stay on the current page.
+    }
   }
 
   return (
@@ -177,8 +181,12 @@ export function AdminLayout() {
   const wasNavOpen = useRef(false)
 
   const handleLogout = async () => {
-    await logout()
-    navigate('/')
+    try {
+      await logout()
+      navigate('/')
+    } catch {
+      // The context already surfaced the failure; stay on the current page.
+    }
   }
 
   useEffect(() => {

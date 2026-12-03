@@ -55,11 +55,19 @@ export default function ChangePasswordPage() {
       })
       form.reset()
       toast.success('Đổi mật khẩu thành công')
-      await logout()
     } catch (err) {
       setError(getErrorMessage(err))
-    } finally {
       setSubmitting(false)
+      return
+    }
+    setSubmitting(false)
+    try {
+      // Keep logout outside the password try/catch: a failed logout must never
+      // be reported as a password-change error. The context shows its own toast
+      // and the user simply stays signed in.
+      await logout()
+    } catch {
+      // handled by AuthContext
     }
   }
 

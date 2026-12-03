@@ -5,10 +5,18 @@ export interface IAddress {
   label: string;
   recipientName: string;
   phone: string;
-  province: string;
+  /**
+   * Legacy structured fields. Kept so records created before the simplified
+   * form still render their parts; new records leave them empty and carry the
+   * whole address in `street`.
+   */
+  province?: string;
   district?: string;
-  ward: string;
+  ward?: string;
+  /** Full delivery address on one line (replaces the province/ward split). */
   street: string;
+  /** Optional delivery note: house number, floor, alley landmark, ... */
+  detail?: string;
   isDefault: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -42,24 +50,33 @@ const addressSchema = new Schema<IAddress>(
     },
     province: {
       type: String,
-      required: [true, 'Tỉnh/Thành phố là bắt buộc'],
       trim: true,
+      maxlength: 100,
+      default: '',
     },
     district: {
       type: String,
       trim: true,
+      maxlength: 100,
       default: '',
     },
     ward: {
       type: String,
-      required: [true, 'Phường/Xã là bắt buộc'],
       trim: true,
+      maxlength: 100,
+      default: '',
     },
     street: {
       type: String,
-      required: [true, 'Địa chỉ đường là bắt buộc'],
+      required: [true, 'Địa chỉ nhận hàng là bắt buộc'],
       trim: true,
       maxlength: 500,
+    },
+    detail: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+      default: '',
     },
     isDefault: {
       type: Boolean,

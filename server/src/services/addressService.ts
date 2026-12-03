@@ -6,10 +6,11 @@ export interface CreateAddressInput {
   label?: string;
   recipientName: string;
   phone: string;
-  province: string;
+  province?: string;
   district?: string;
-  ward: string;
+  ward?: string;
   street: string;
+  detail?: string;
   isDefault?: boolean;
 }
 
@@ -21,6 +22,7 @@ export interface UpdateAddressInput {
   district?: string;
   ward?: string;
   street?: string;
+  detail?: string;
   isDefault?: boolean;
 }
 

@@ -89,16 +89,20 @@ export const MINI_GAME_SEEDS: MiniGameSeed[] = [
     },
   },
   {
-    key: 'quick-reaction',
-    name: 'Phản xạ nhanh',
-    description: 'Phản ứng ngay khi tín hiệu xuất hiện để đạt điểm cao.',
-    icon: 'Zap',
+    key: 'treasure-hunt',
+    name: 'Đào kho báu',
+    description: 'Đào các ô để tìm kho báu, tránh bẫy và hoàn thành trước khi hết giờ.',
+    icon: 'Gem',
     order: 6,
     config: {
       durationSeconds: 30,
-      targetScore: 70,
-      maxScore: 100,
-      instructions: ['Chờ tín hiệu chuyển màu.', 'Chạm càng nhanh điểm càng cao.', 'Chạm sớm sẽ bị tính là lượt lỗi.'],
+      targetScore: 80,
+      maxScore: 120,
+      instructions: [
+        'Chạm vào ô để đào. Có 5 kho báu và 3 bẫy.',
+        'Mỗi kho báu +10 điểm, mỗi bẫy −5 điểm.',
+        'Đào đủ 5 kho báu hoặc sống sót đến khi hết giờ để nhận thưởng.',
+      ],
     },
   },
 ];

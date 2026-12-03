@@ -3,9 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { useGameSession } from '@/hooks/useGameSession'
 import { useAuth } from '@/contexts/AuthContext'
 import { usePublicSettings } from '@/hooks/usePublicSettings'
-import { rewardApi, type GameReward, type OrderGameState } from '@/services/rewardApi'
+import { rewardApi, type OrderGameState } from '@/services/rewardApi'
 import { getErrorMessage } from '@/services/apiClient'
 import { getGameComponent } from './games/registry'
+import { RewardResult } from './reward-result'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -18,21 +19,17 @@ import {
   ArrowRight,
   Check,
   Clock,
-  Copy,
   FlaskConical,
   Gamepad2,
   Gift,
   Loader2,
-  Medal,
   Phone,
   RotateCcw,
   Sparkles,
   X,
   Zap,
 } from 'lucide-react'
-import { formatCurrency, formatDate } from '@/lib'
 import chestImg from '@/assets/mini-game-chest.jpg'
-
 /** Orbitron accents only (Latin/numeric) — per design system. */
 const ORBITRON = { fontFamily: "'Orbitron', sans-serif" }
 
@@ -42,6 +39,11 @@ interface MiniGameModalProps {
   orderId?: string
   /** Admin preview of one specific game (including disabled/locked ones). */
   testGameKey?: string
+  /**
+   * Skip the intro and start the assigned game immediately. Used by the global
+   * "Chơi ngay" invitation so the customer lands straight in the game.
+   */
+  autoStart?: boolean
 }
 
 const SKIP_MESSAGES: Record<string, string> = {
@@ -49,75 +51,6 @@ const SKIP_MESSAGES: Record<string, string> = {
   'stock-exhausted': 'Phần thưởng của hạng này đã hết số lượng. Hẹn bạn lần sau!',
   'no-available-tier': 'Hiện chưa có phần thưởng khả dụng cho trò chơi này.',
   'test-play': 'Chế độ thử nghiệm của quản trị viên — không phát voucher.',
-}
-
-function RewardResult({ reward, score }: { reward: GameReward; score: number }) {
-  const [copied, setCopied] = useState(false)
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(reward.code)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 2000)
-    } catch {
-      /* clipboard unavailable — the code remains selectable */
-    }
-  }
-
-  return (
-    <div className="relative overflow-hidden rounded-xl border border-primary/30 bg-background p-4 sm:p-5">
-      <div className="mb-3 flex justify-center sm:justify-start">
-        <span className="rounded-full bg-primary px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-primary-foreground shadow">
-          ĐÃ ĐẠT ĐƯỢC - {score} ĐIỂM
-        </span>
-      </div>
-      <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-        <div className="flex items-center gap-3.5 text-center sm:text-left">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-primary/15 text-primary">
-            <Medal className="size-7" />
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              Chúc mừng Khách hàng!
-            </p>
-            <h3 className="text-base font-bold">Bạn đã nhận được mã: {reward.code}</h3>
-            <p className="text-sm font-extrabold text-primary">
-              {reward.type === 'percent' ? `GIẢM ${reward.value}%` : `GIẢM ${formatCurrency(reward.value)}`}
-            </p>
-            {reward.label ? <p className="text-xs text-muted-foreground">Hạng: {reward.label}</p> : null}
-            <p className="text-xs text-muted-foreground">
-              Mã đã tự động thêm vào Kho mã giảm giá của bạn
-            </p>
-          </div>
-        </div>
-        <div className="flex w-full items-center justify-between gap-2 rounded-lg border border-primary/30 bg-card px-3 py-2 sm:w-auto sm:justify-start">
-          <div className="pl-1 font-mono text-sm font-extrabold tracking-widest text-primary sm:text-base">
-            {reward.code}
-          </div>
-          <button
-            type="button"
-            onClick={copy}
-            className="flex items-center gap-1 rounded bg-primary px-2.5 py-1.5 text-xs font-bold text-primary-foreground transition-all hover:brightness-110 active:scale-95"
-          >
-            {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-            <span>{copied ? 'Đã chép!' : 'Sao chép'}</span>
-          </button>
-        </div>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-[11px] text-muted-foreground">
-        <span className="flex items-center gap-1">
-          <Clock className="size-4 text-accent" />
-          Hạn dùng: {formatDate(reward.expiresAt)}
-        </span>
-        <span>
-          {reward.minOrder > 0
-            ? `Đơn tối thiểu ${formatCurrency(reward.minOrder)}`
-            : 'Áp dụng cho đơn hàng tiếp theo'}
-          {reward.maxDiscount ? ` • Tối đa ${formatCurrency(reward.maxDiscount)}` : ''}
-        </span>
-      </div>
-    </div>
-  )
 }
 
 /**
@@ -128,7 +61,13 @@ function RewardResult({ reward, score }: { reward: GameReward; score: number }) 
  * and displays the server response. A customer can never pick or re-roll a game
  * for an order.
  */
-export function MiniGameModal({ open, onOpenChange, orderId, testGameKey }: MiniGameModalProps) {
+export function MiniGameModal({
+  open,
+  onOpenChange,
+  orderId,
+  testGameKey,
+  autoStart = false,
+}: MiniGameModalProps) {
   const session = useGameSession()
   const { user } = useAuth()
   const { settings } = usePublicSettings()
@@ -192,6 +131,30 @@ export function MiniGameModal({ open, onOpenChange, orderId, testGameKey }: Mini
       await session.startTestGame(testGameKey)
     }
   }, [orderId, isAdmin, session, testGameKey])
+
+  const autoStartedRef = useRef(false)
+
+  // "Chơi ngay": jump straight into the game once the eligibility check
+  // confirms an available play. Guarded so a re-render never starts twice.
+  useEffect(() => {
+    if (!open) {
+      autoStartedRef.current = false
+      return
+    }
+    if (!autoStart || autoStartedRef.current) return
+    if (loadingState || stateError || !orderState?.eligible) return
+    if (session.status !== 'idle') return
+    autoStartedRef.current = true
+    void handleStart()
+  }, [open, autoStart, loadingState, stateError, orderState, session.status, handleStart])
+
+  // Announce a consumed play so the global badge/invite refresh immediately
+  // instead of waiting for the next poll.
+  useEffect(() => {
+    if (session.status === 'done') {
+      window.dispatchEvent(new CustomEvent('minigame:played', { detail: { orderId } }))
+    }
+  }, [session.status, orderId])
 
   const goToCoupons = useCallback(() => {
     onOpenChange(false)
@@ -274,7 +237,11 @@ export function MiniGameModal({ open, onOpenChange, orderId, testGameKey }: Mini
             <div className="flex flex-col items-center gap-3 py-10">
               <Loader2 className="size-8 animate-spin text-primary" />
               <p className="text-sm text-muted-foreground">
-                {isStarting ? 'Hệ thống đang chọn trò chơi cho bạn...' : 'Đang xác nhận kết quả...'}
+                {isStarting
+                  ? 'Hệ thống đang chọn trò chơi cho bạn...'
+                  : assignedGame?.key === 'scratch-card'
+                    ? 'Đang mở thẻ…'
+                    : 'Đang xác nhận kết quả...'}
               </p>
             </div>
           ) : isPlaying && assignedGame ? (
@@ -311,17 +278,21 @@ export function MiniGameModal({ open, onOpenChange, orderId, testGameKey }: Mini
             </div>
           ) : isDone && result ? (
             result.reward ? (
-              <RewardResult reward={result.reward} score={result.score} />
+              <RewardResult
+                reward={result.reward}
+                score={result.score}
+                variant={assignedGame?.key === 'scratch-card' ? 'card' : 'plain'}
+              />
             ) : (
               <div className="rounded-xl border border-border bg-background p-6 text-center">
                 <Gift className="mx-auto mb-2 size-8 text-muted-foreground" />
                 <p className="text-sm font-semibold">
                   {result.rewardSkipped === 'test-play'
                     ? 'Đã hoàn tất lượt chơi thử.'
-                    : 'Bạn đã hoàn tất lượt chơi.'}
+                    : 'Chưa trúng lần này'}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {SKIP_MESSAGES[result.rewardSkipped ?? ''] ?? 'Lần này bạn chưa nhận được voucher.'}
+                  {SKIP_MESSAGES[result.rewardSkipped ?? ''] ?? 'Chúc bạn may mắn ở đơn hàng tiếp theo!'}
                 </p>
                 <p className="mt-2 text-xs text-muted-foreground">
                   Điểm ghi nhận: <strong className="text-foreground">{result.score}</strong>
@@ -401,7 +372,7 @@ export function MiniGameModal({ open, onOpenChange, orderId, testGameKey }: Mini
                       Hứng quà
                     </span>
                     <span className="rounded-full border border-border bg-background px-2.5 py-1">
-                      Phản xạ
+                      Đào kho báu
                     </span>
                   </div>
                   {orderState?.reason === 'session-expired' ? (
