@@ -24,7 +24,7 @@ import type { News } from '@/types'
  * Trang chi tiết Tin tức — rebuild theo frame Figma `47:30608` (news-detail.png):
  * breadcrumb, category eyebrow, tiêu đề + excerpt + meta, ảnh hero full-width,
  * TOC dính cột trái ("Trong bài viết") + body markdown, dòng "Chủ đề" +
- * "Tất cả bài viết", và 2 bài liên quan.
+ * "Tất cả bài viết", và tối đa 3 bài liên quan dạng compact 3-up.
  *
  * PRESERVED (logic byte-equivalent — Review Focus #6): slug fetch
  * `newsApi.getBySlug` + error→404 path (GAP-12: draft slug = 404, giữ nguyên),
@@ -286,11 +286,11 @@ export default function NewsDetailPage() {
           // Related (decision #7): server list KHÔNG có param `exclude`
           // (newsQuerySchema server/src/validators/news.ts:15-21) → fetch
           // limit 4 rồi filter client-side loại slug hiện tại (presentation
-          // của data thật, planner-sanctioned). Section tự ẩn khi 0 còn lại
-          // (tổng ≤ 1 bài → sau filter = 0).
+          // của data thật, planner-sanctioned). Render tối đa 3 bài (compact
+          // 3-up); section tự ẩn khi 0 còn lại.
           const res = await newsApi.list({ limit: 4 })
           if (!cancelled) {
-            setRelated(res.data.filter((item) => item.slug !== n.slug).slice(0, 2))
+            setRelated(res.data.filter((item) => item.slug !== n.slug).slice(0, 3))
           }
         } catch { /* ignore */ }
       })
@@ -526,21 +526,24 @@ export default function NewsDetailPage() {
           </Link>
         </div>
 
-        {/* Related articles (2-col per Figma) */}
+        {/* Related articles — compact 3-up (max 3, smaller cards) */}
         {related.length > 0 && (
-          <section className="mt-10">
-            <h2 className="text-[22px] leading-8 font-bold text-[#111827]">
+          <section className="mt-8" aria-labelledby="related-articles-heading">
+            <h2
+              id="related-articles-heading"
+              className="text-[18px] leading-6 font-bold text-[#111827] sm:text-[20px] sm:leading-7"
+            >
               Đọc thêm từ vũ trụ mô hình
             </h2>
-            <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
               {related.map((item) => (
                 <article
                   key={item._id}
-                  className="group flex flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white transition-shadow duration-300 hover:shadow-[0_10px_30px_rgba(17,24,39,0.08)]"
+                  className="group relative flex flex-row overflow-hidden rounded-xl border border-[#E5E7EB] bg-white transition-shadow duration-300 hover:shadow-[0_8px_24px_rgba(17,24,39,0.08)] sm:flex-col"
                 >
                   <Link
                     to={`/tin-tuc/${item.slug}`}
-                    className="relative block aspect-[5/3] overflow-hidden bg-[#F6F7F8]"
+                    className="relative block aspect-[4/3] w-24 shrink-0 overflow-hidden bg-[#F6F7F8] sm:aspect-[16/9] sm:w-full"
                     aria-label={item.title}
                     tabIndex={-1}
                   >
@@ -554,39 +557,46 @@ export default function NewsDetailPage() {
                       />
                     ) : (
                       <span className="flex size-full items-center justify-center text-gray-300">
-                        <Newspaper className="size-8" aria-hidden="true" focusable="false" />
+                        <Newspaper className="size-6 sm:size-7" aria-hidden="true" focusable="false" />
                       </span>
                     )}
                   </Link>
-                  <div className="flex flex-1 flex-col p-5">
-                    <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-1 flex-col p-3 sm:p-4">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="line-clamp-1 text-[10px] font-semibold tracking-[0.12em] text-[#6B7280] uppercase">
                         {CATEGORY_LABELS[item.category] ?? item.category}
                       </span>
-                      <span className="shrink-0 text-[11px] leading-4 text-[#9CA3AF]">
+                      <span className="hidden shrink-0 text-[10px] leading-4 text-[#9CA3AF] sm:inline">
                         {estimateReadMinutes(item.content)} phút đọc
                       </span>
                     </div>
-                    <h3 className="mt-2 line-clamp-2 text-[17px] leading-6 font-bold text-[#111827]">
+                    <h3 className="mt-1 line-clamp-2 text-[13px] leading-5 font-bold text-[#111827] sm:mt-1.5 sm:text-[14px]">
                       <Link
                         to={`/tin-tuc/${item.slug}`}
-                        className="transition-colors hover:text-primary"
+                        className="transition-colors after:absolute after:inset-0 after:z-10 after:content-[''] hover:text-primary sm:after:hidden"
                       >
                         {item.title}
                       </Link>
                     </h3>
                     {item.excerpt && (
-                      <p className="mt-2 line-clamp-2 text-[13px] leading-5 text-[#6B7280]">
+                      <p className="mt-1 hidden line-clamp-2 text-[12px] leading-5 text-[#6B7280] sm:mt-1.5 sm:block">
                         {item.excerpt}
                       </p>
                     )}
-                    <div className="mt-auto flex items-center justify-between gap-3 pt-5">
-                      <span className="text-[11px] leading-4 text-[#9CA3AF]">
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-2 sm:pt-3">
+                      <span className="text-[10px] leading-4 text-[#9CA3AF]">
                         {formatDate(item.publishedAt || item.createdAt)}
+                      </span>
+                      {/* Mobile: whole card is the tap target (title link ::after overlay). */}
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex h-7 items-center rounded-lg border border-[#E5E7EB] px-2.5 text-[10px] font-semibold text-[#111827] sm:hidden"
+                      >
+                        Đọc tiếp
                       </span>
                       <Link
                         to={`/tin-tuc/${item.slug}`}
-                        className="inline-flex h-9 items-center rounded-lg border border-[#E5E7EB] px-4 text-[12px] font-semibold text-[#111827] transition-colors hover:border-primary hover:text-primary"
+                        className="hidden h-8 items-center rounded-lg border border-[#E5E7EB] px-3 text-[11px] font-semibold text-[#111827] transition-colors hover:border-primary hover:text-primary sm:inline-flex"
                       >
                         Đọc tiếp
                       </Link>

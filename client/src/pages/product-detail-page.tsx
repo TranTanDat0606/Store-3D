@@ -143,14 +143,22 @@ export default function ProductDetailPage() {
           <div className="bg-muted h-8 w-2/3 animate-pulse rounded" />
           <div className="bg-muted h-4 w-full animate-pulse rounded" />
         </div>
-        {/* Tabs skeleton */}
-        <div className="mt-12 space-y-4">
-          <div className="flex gap-4 border-b pb-2">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="bg-muted h-4 w-20 animate-pulse rounded" />
-            ))}
+        {/* Stacked content skeleton */}
+        <div className="mt-12 space-y-10">
+          <div className="space-y-3">
+            <div className="bg-muted h-6 w-40 animate-pulse rounded" />
+            <div className="bg-muted h-4 w-full animate-pulse rounded" />
+            <div className="bg-muted h-4 w-11/12 animate-pulse rounded" />
+            <div className="bg-muted h-4 w-3/4 animate-pulse rounded" />
           </div>
-          <div className="bg-muted h-40 animate-pulse rounded-xl" />
+          <div className="space-y-3 border-t pt-8">
+            <div className="bg-muted h-6 w-48 animate-pulse rounded" />
+            <div className="bg-muted h-40 animate-pulse rounded-xl" />
+          </div>
+          <div className="space-y-3 border-t pt-8">
+            <div className="bg-muted h-6 w-32 animate-pulse rounded" />
+            <div className="bg-muted h-40 animate-pulse rounded-xl" />
+          </div>
         </div>
         {/* Related skeleton */}
         <div className="mt-8">
@@ -256,7 +264,6 @@ export default function ProductDetailPage() {
             .catch(() => {})
         }}
         onLoginClick={() => purchaseState.setLoginOpen(true)}
-        defaultTab={highlightReviewId ? 'reviews' : 'description'}
       />
 
       {/* Related products — frame `26:565`: "Có thể bạn cũng thích" + 2-up tiles */}

@@ -1,6 +1,6 @@
 # Store3D — Current State
 
-> Last updated: 2026-12-02
+> Last updated: 2026-12-04
 
 ## Current Project Status
 
@@ -15,6 +15,13 @@
 - **Scratch card:** real canvas coating erased with a continuous round-capped stroke along the pointer path (mouse + touch, pointer capture). The eraser explicitly paints opaque black before `destination-out`; without it the eraser inherited the foil's translucent strokeStyle and only faded the coating (~10% alpha per pass), which made the 60% threshold unreachable — found and fixed during browser verification. A designed prize face sits underneath; coverage is sampled at ≤4 Hz and ≥60% fades the coating and completes once. The modal then renders `RewardResult variant="card"` with the backend-confirmed voucher (no hardcoded value, no API change, no second reward on reload).
 - **Server test:** `server/tests/miniGameCatalogue.test.ts` asserts the seed set (treasure-hunt in, quick-reaction out, 6 keys) and the retire `updateOne` (document never deleted).
 - **Verification:** server build + `npm test` (127/127), client build + lint, browser auth/voucher/whack/treasure/scratch flows, then commit + push + fast-forward `main` + Production smoke test.
+
+## CHAT OVERLAY + PDP STACKED SECTIONS + COMPACT RELATED (2026-12-04, uncommitted on `redesign/figma-full`)
+
+- **Chat overlay root cause:** `components/chat/chat-panel.tsx` rendered a separate `motion.div fixed inset-0 z-40 bg-background/35` scrim whenever the panel was open (desktop `sm:pointer-events-none`, mobile click-to-close). Removed the scrim entirely. The panel is now a non-modal floating companion: no `aria-modal`, no Tab trap (Tab can leave the panel), page behind stays visible/interactive, Escape closes only while focus is inside the panel, focus-in on open and focus return to the launcher are preserved. Send/scroll/streaming/history logic untouched.
+- **PDP content:** `components/product/product-tabs.tsx` no longer renders tabs. Sections are always stacked in the required order: `Mô tả sản phẩm` → `Thông tin sản phẩm` → `Đánh giá (N)`, with `Có thể bạn cũng thích` staying after them in `pages/product-detail-page.tsx`. Spec rows render in a 2-column grid on `sm+`, description is capped to 6 lines until `Xem thêm`, review summary/list/`Xem thêm đánh giá` logic is unchanged. `defaultTab` prop and tab roving-focus logic removed; `?review=<id>` still scrolls + rings the card. Loading skeleton updated to the stacked shape.
+- **Compact related news:** `pages/news-detail-page.tsx` now keeps at most 3 related articles (fetch still `GET /api/news?limit=4` then client filter — no source/API change) and renders them as compact cards: mobile horizontal rows (96px thumb, whole card is one tap target), `sm:2`, `md:3` columns with 16:9 thumbnails, 14px titles, 12px excerpts, 10-11px meta; heading 18/20px, section `mt-8`.
+- **Verification:** client `tsc --noEmit`, `npm run build`, `npm run lint` (0 errors, pre-existing warnings); server build + `npm test` 128/128; browser at 1440, 768 and 390 CSS px: PDP section order/top values exact, 0 tablists, 3 review cards + `?review` scroll/ring, related 3-up at 1440/768 and horizontal rows at 390, 0 fixed full-viewport overlays while chat open, outside navbar click works with chat open, chat send returned real product lines, autoscroll at bottom, Escape closes and returns focus to launcher.
 
 ## ADDRESS FORM 2-FIELD + COMPACT NEWS + GLOBAL MINI-GAME INVITE (2026-12-02, uncommitted on `redesign/figma-full`)
 

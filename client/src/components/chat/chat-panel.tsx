@@ -12,9 +12,11 @@ import { Button } from '@/components/ui/button';
  * AI chat panel — rebuilt to `.stitch/designs/ai-chat.html` (Plan 5 T4).
  *
  * Panel geometry per screen (ai-chat.html:411): `fixed bottom-6 right-7 z-50
- * w-[385px] max-w-[calc(100vw-32px)] h-[585px] rounded-2xl` + scrim
- * (ai-chat.html:406 `bg-background/35`). Mobile treatment comes from the same
- * screen: `max-w-[calc(100vw-32px)]` = full width minus 16px margins; height
+ * w-[385px] max-w-[calc(100vw-32px)] h-[585px] rounded-2xl`. The screen's
+ * full-page scrim (ai-chat.html:406 `bg-background/35`) is intentionally
+ * OMITTED: chat is a corner companion, not a modal, so the page behind stays
+ * visible and interactive. Mobile treatment comes from the same screen:
+ * `max-w-[calc(100vw-32px)]` = full width minus 16px margins; height
  * additionally capped with `max-h-[calc(100dvh-48px)]` so the fixed 585px card
  * never exceeds short/small viewports (fit guarantee for AC8 @390).
  *
@@ -25,12 +27,12 @@ import { Button } from '@/components/ui/button';
  * clearChat. Payload/stream/history behavior is byte-equivalent; only the
  * visual layer + a11y changed.
  *
- * A11y (decision #9): `role="dialog"` + `aria-modal="true"` +
- * `aria-labelledby` → header `<h2>`; focus moves into the panel on open
- * (input, fallback first focusable — cart-drawer T7 pattern), Tab/Shift+Tab
- * is TRAPPED inside the panel (same zero-dep `FOCUSABLE_SELECTOR` loop as
- * `components/cart/cart-drawer.tsx:24-27`), Escape minimizes and focus
- * RETURNS to the launcher button that opened it (triggerRef cleanup).
+ * A11y: this is a NON-modal floating companion, so it must not block the
+ * page. `role="dialog"` + `aria-labelledby` → header `<h2>`; NO `aria-modal`
+ * and NO focus trap (Tab can leave the panel; the page behind stays
+ * interactive). Focus moves into the panel on open (input, fallback first
+ * focusable), Escape minimizes ONLY while focus is inside the panel, and
+ * focus RETURNS to the launcher button that opened it (triggerRef cleanup).
  * Message list = `role="log" aria-live="polite"`.
  *
  * Quick replies — decision #3 (server-cited mock honesty): see QUICK_REPLIES.
@@ -62,7 +64,7 @@ import { Button } from '@/components/ui/button';
  *   mock's static "14:32" (client-derived presentation, honest).
  */
 
-/** AC9 (#9): minimal focus-trap selector — same zero-dep technique as cart-drawer. */
+/** Focus-in fallback selector (NO trap — the panel is non-modal). */
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -133,8 +135,8 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
     }
   }, [messages]);
 
-  // decision #9: focus-in on open, focus trap while open, Escape → minimize,
-  // focus restore to launcher on close (mirror of cart-drawer T7 pattern).
+  // Focus-in on open; Escape minimizes (only while focus is inside the
+  // non-modal panel); focus restores to the launcher on close.
   useEffect(() => {
     if (!isOpen) return;
     triggerRef.current = (document.activeElement as HTMLElement) ?? null;
@@ -147,40 +149,19 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
     };
     focusFirst();
     const rafId = requestAnimationFrame(focusFirst);
+    // Non-modal: no Tab trap. Escape only acts when the panel owns focus so
+    // Escape keeps working normally for the rest of the page.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-        return;
-      }
-      if (e.key !== 'Tab') return;
-      const panel = panelRef.current;
-      if (!panel) return;
-      const focusables = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-        (el) => !el.hasAttribute('disabled') && el.getClientRects().length > 0,
-      );
-      if (focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      const active = document.activeElement as HTMLElement | null;
-      if (!active || !panel.contains(active)) {
-        e.preventDefault();
-        first.focus();
-        return;
-      }
-      if (e.shiftKey && active === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && active === last) {
-        e.preventDefault();
-        first.focus();
-      }
+      if (e.key !== 'Escape') return;
+      if (!panelRef.current?.contains(document.activeElement)) return;
+      e.preventDefault();
+      onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
       cancelAnimationFrame(rafId);
-      // decision #9: return focus to the launcher button that opened the panel.
+      // Return focus to the launcher button that opened the panel.
       if (triggerRef.current?.isConnected) triggerRef.current.focus();
       triggerRef.current = null;
     };
@@ -206,24 +187,11 @@ export function ChatPanel({ isOpen, onClose }: ChatPanelProps) {
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Design scrim (ai-chat.html:406): bg-background/35; desktop stays
-              pointer-events-none per screen, mobile keeps legacy tap-to-close. */}
-          <motion.div
-            key="chat-overlay"
-            className="fixed inset-0 z-40 bg-background/35 sm:pointer-events-none"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            aria-hidden="true"
-          />
-
           <motion.div
             key="chat-panel"
             ref={panelRef}
             id="ai-assistant-card"
             role="dialog"
-            aria-modal="true"
             aria-labelledby="chat-panel-title"
             className="fixed bottom-6 left-4 right-4 z-50 flex h-[585px] max-h-[calc(100dvh-48px)] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-2xl border border-border bg-card/95 shadow-2xl backdrop-blur-xl ring-1 ring-primary/20 sm:left-auto sm:right-7 sm:w-[385px]"
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
